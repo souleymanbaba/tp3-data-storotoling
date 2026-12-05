@@ -1,0 +1,544 @@
+% Rapport du TP « Où sont les opportunités ? » — compilé avec XeLaTeX (tectonic).
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{fontspec}
+\usepackage[french]{babel}
+\usepackage[a4paper,margin=2.3cm,headheight=14pt]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage[table]{xcolor}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{listings}
+\usepackage{caption}
+\usepackage{float}
+\usepackage[most]{tcolorbox}
+\usepackage{amsmath,amssymb}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{brand}{HTML}{0F6E8C}
+\definecolor{accent}{HTML}{C2185B}
+\definecolor{encre}{HTML}{141A2E}
+\definecolor{doux}{HTML}{5A6378}
+\definecolor{fond}{HTML}{F1F3F8}
+\definecolor{lignefond}{HTML}{F7F8FB}
+
+\graphicspath{{../captures/}}
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+\renewcommand{\arraystretch}{1.25}
+
+\titleformat{\section}{\Large\bfseries\color{brand}}{\thesection.}{0.6em}{}[\vspace{-0.4em}{\color{brand!30}\rule{\linewidth}{0.6pt}}]
+\titleformat{\subsection}{\large\bfseries\color{encre}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{doux}}{}{0em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{doux}Où sont les opportunités ? — TP SIG \& D3.js}
+\fancyhead[R]{\small\color{doux}Souleyman Baba · 22018}
+\fancyfoot[C]{\small\color{doux}\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\captionsetup{font=small,labelfont={bf,color=brand}}
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize, breaklines=true, frame=single, rulecolor=\color{brand!40},
+  backgroundcolor=\color{lignefond}, keywordstyle=\color{brand}\bfseries, commentstyle=\color{doux}\itshape,
+  stringstyle=\color{accent}, showstringspaces=false, columns=fullflexible, xleftmargin=4pt, xrightmargin=4pt,
+  morekeywords={const,let,await,function,return,new,for,of,if,throw}
+}
+
+\newtcolorbox{encadre}[1][]{colback=fond,colframe=brand,boxrule=0pt,leftrule=3pt,arc=2pt,
+  left=8pt,right=8pt,top=6pt,bottom=6pt,fonttitle=\bfseries\color{brand},coltitle=brand,title={#1},
+  attach title to upper={\par\smallskip}}
+\newtcolorbox{these}{colback=brand!6,colframe=brand,boxrule=0.6pt,arc=3pt,left=10pt,right=10pt,top=8pt,bottom=8pt}
+
+\newcommand{\col}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\pct}[1]{#1~\%}
+
+\begin{document}
+
+% ---------------------------------------------------------------- Page de titre
+\begin{titlepage}
+  \centering
+  {\color{brand}\rule{\linewidth}{2pt}}\par\vspace{0.6cm}
+  {\small\color{doux}\MakeUppercase{Master 2 Data Engineering \& Machine Learning · Data storytelling · 2026–2027}}\par\vspace{1.2cm}
+  {\Huge\bfseries\color{encre} Où sont les opportunités ?\par}\vspace{0.4cm}
+  {\Large\color{brand} Emploi, éducation et inégalités géographiques en Mauritanie\par}\vspace{0.3cm}
+  {\large\color{doux} TP : cartographie, visualisation géospatiale et data storytelling avec D3.js\par}
+  \vspace{1.2cm}
+  \includegraphics[height=0.38\textheight,keepaspectratio]{carte.png}\par
+  \vspace{1.2cm}
+  \begin{tabular}{rl}
+    \textbf{Auteur} & Souleyman Baba \\
+    \textbf{Matricule} & 22018 \\
+    \textbf{Date} & 5 décembre 2026 \\
+    \textbf{Dépôt GitHub} & \textit{(lien à ajouter après publication)} \\
+    \textbf{Site déployé} & \textit{(lien GitHub Pages, bonus E)} \\
+  \end{tabular}
+  \vfill
+  {\small\color{doux} Données : ANSADE (RGPH 2023), COD-AB v03 ANSADE / OCHA, EDS 2019-2021, bac 2025-2026, © contributeurs OpenStreetMap.}\par
+  {\color{brand}\rule{\linewidth}{2pt}}
+\end{titlepage}
+
+% ---------------------------------------------------------------- Résumé et sommaire
+\section*{Résumé}
+Ce rapport présente une carte puis un récit interactif construits en D3.js 7.9 pour répondre à la question d'un organisme public de l'emploi : \emph{où concentrer ses efforts en Mauritanie ?} Après avoir validé une jointure attributaire (15 wilayas sur 15, grâce à une table de correspondance de quatre noms) et une jointure spatiale (656 établissements OpenStreetMap, dont 67 hors des polygones), j'ai retenu le \textbf{taux d'occupation des 14-64 ans} (recensement RGPH 2023) comme indicateur principal. La carte, classée par ruptures naturelles de Jenks et projetée en Equal Earth, montre que la chance d'avoir un emploi est la plus forte dans le nord minier (Inchiri : \pct{56,9}, contre \pct{36,2} pour le pays). Le récit interactif met cette thèse à l'épreuve : en effectifs, Nouakchott concentre \pct{32,2} des emplois et \pct{40,9} des chômeurs du pays avec Nouakchott-Nord et Nouakchott-Sud ; et le taux d'occupation des wilayas est fortement lié à la part des femmes dans leur population ($r=-0{,}86$ sur 15 moyennes). La thèse est donc \textbf{nuancée} : plus d'emploi par habitant dans le nord minier, surtout pour les hommes, et pour très peu de personnes. La recommandation finale distingue une priorité « volume » (Nouakchott) et une priorité « équité » (Adrar, Brakna, Tagant), sans aucune affirmation causale.
+
+\tableofcontents
+\newpage
+
+% ================================================================ 1
+\section{Cadre, objectifs et démarche}
+
+Un organisme public chargé de l'emploi et de la formation veut savoir \emph{où sont les opportunités} en Mauritanie. La réponse dépend de l'indicateur choisi, de sa construction, de la façon de le cartographier et de ce que les données ignorent. Le travail suit la chaîne du TP : \textbf{données} $\rightarrow$ \textbf{transformation} (jointures, taux) $\rightarrow$ \textbf{représentation} (projection, classes, légende) $\rightarrow$ \textbf{interaction} (vues liées) $\rightarrow$ \textbf{récit} (thèse, contre-exemple, conclusion prudente).
+
+\begin{encadre}[Livrables réalisés]
+\begin{itemize}[nosep,leftmargin=1.2em]
+  \item \col{starter/partie1.html}, \col{starter/partie1.js} : la carte des opportunités (tâches 1.1 à 1.7) ;
+  \item \col{starter/partie2.html}, \col{starter/partie2.js} : le récit interactif (tâches 2.1 à 2.5, y compris la tâche facultative 2.4) ;
+  \item \col{starter/table_correspondance.csv} : la table de noms de la jointure ;
+  \item \col{starter/style.css} et \col{index.html} : l'interface commune et la page d'accueil ;
+  \item \col{rapport.md}, \col{rapport_22018.pdf}, ce rapport LaTeX et le dossier \col{captures/}.
+\end{itemize}
+\end{encadre}
+
+\textbf{Lancer le projet.} À la racine du dossier \col{TP_SIG_D3} : \col{python -m http.server 8000}, puis \url{http://localhost:8000/} (accueil), \col{/starter/partie1.html} (carte) et \col{/starter/partie2.html} (récit). Aucune connexion internet n'est nécessaire : D3.js est fourni dans \col{lib/}.
+
+% ================================================================ 2
+\section{Les données}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4.9cm}X l l@{}}
+\toprule
+\textbf{Fichier} & \textbf{Contenu} & \textbf{Année} & \textbf{Nature} \\
+\midrule
+\col{geographic_data.geojson} & Limites des 15 wilayas (COD-AB v03), WGS 84 & 2024 & — \\
+\col{dataset.csv} & Recensement RGPH : population, activité, emploi, chômage, éducation & 2023 & mesuré, déclaratif \\
+\col{eds_2019_2021_regions.csv} & Enquête EDS : alphabétisation, internet, fréquentation scolaire (14 régions) & 2019-2021 & estimé \\
+\col{bac_2025_2026_wilaya.csv} & Résultats du bac par wilaya et par année & 2025, 2026 & mesuré \\
+\col{etablissements_enseignement_}\newline\col{osm.geojson} & 656 établissements d'enseignement & 2026 & collaboratif \\
+\col{bonus/}\newline\col{population_2022_codps.csv} & Population projetée (13 unités) & 2022 & projection \\
+\bottomrule
+\end{tabularx}
+\caption{Les six fichiers du TP (d'après \col{data/DATA_DICTIONARY.md}).}
+\end{table}
+
+\subsection{Ce que je remarque dans les données}
+\begin{enumerate}[leftmargin=1.4em]
+  \item \col{dataset.csv} compte \textbf{16 lignes pour 15 wilayas} : la première, \col{Total}, est l'ensemble du pays. Elle fournit les valeurs nationales officielles (par exemple \col{taux_chomage_14_64} $=$ \pct{26,43}).
+  \item \textbf{Unités hétérogènes} : les taux d'activité, d'occupation et de chômage sont en \% (0 à 100) ; \col{taux_analphabetisme_15_plus}, \col{part_universite_10_plus} et \col{part_femmes} sont des proportions (0 à 1).
+  \item Les trois wilayas de Nouakchott ont \col{population_rurale} et \col{taux_chomage_14_64_rural} \textbf{vides} : il n'y a pas de milieu rural. C'est une absence, pas un zéro.
+  \item Les \textbf{noms diffèrent} d'un fichier à l'autre : \col{Guidimakha} (RGPH) contre \col{Guidimagha} (COD-AB) ; \col{Nouakchott-Nord} (avec un tiret) contre \col{Nouakchott Nord}.
+  \item L'EDS n'a que \textbf{14 régions} : Tiris Zemmour et Inchiri y sont fusionnées ; ses valeurs sont des estimations d'enquête.
+  \item Le bac a \textbf{deux lignes par wilaya} (2025 et 2026), et la catégorie « absents ou annulés » n'existe qu'en 2026.
+\end{enumerate}
+
+\begin{encadre}[« Chômage » : un mot, plusieurs chiffres]
+RGPH 2023 (14-64 ans, déclaration au recensement) : \pct{26,4} ; ANSADE, enquête emploi T3 2026 (normes du BIT) : \pct{14,04} ; ILOSTAT 2025 (15 ans et plus) : \pct{12,1} ; Banque mondiale 2025 (estimation modélisée) : \pct{10,3}. Aucun n'est « le vrai » : ils ne mesurent pas la même chose. Ce travail compare les wilayas \emph{entre elles}, avec une seule source : le RGPH 2023.
+\end{encadre}
+
+% ================================================================ 3
+\section{Thèse initiale (tâche 1.1)}
+
+\begin{these}
+\textbf{En 2023, le taux d'occupation des 14-64 ans est plus élevé dans les wilayas minières et portuaires du nord-ouest (Inchiri, Tiris Zemmour, Dakhlet Nouadhibou) que dans les wilayas agricoles de la vallée du fleuve (Trarza, Brakna, Gorgol, Guidimakha).}
+
+\smallskip
+\textit{Indicateur} : \col{taux_occupation_14_64} (\col{dataset.csv}, RGPH 2023).\\
+\textit{Critère de réfutation} : la thèse est fausse si au moins une wilaya du fleuve a un taux supérieur ou égal à celui d'une des trois wilayas du nord-ouest.
+\end{these}
+
+Écrire la thèse \emph{avant} de voir la carte fixe à l'avance ce qui me ferait changer d'avis. Cela évite de choisir après coup l'indicateur ou la classification qui « confirme » (biais de confirmation).
+
+% ================================================================ 4
+\section{Jointures}
+
+\subsection{Jointure attributaire (tâche 1.2)}
+
+\textbf{Prédiction}, avant tout code : une jointure interne entre \col{adm1_name} et \col{wilaya} donnerait \textbf{11 lignes} ; une jointure à gauche, \textbf{15 lignes dont 4 sans donnée} (Guidimakha et les trois Nouakchott ; \col{Total} n'a pas de polygone).
+
+\textbf{Diagnostic} (console, avec un \col{Set}) :
+\begin{itemize}[nosep]
+  \item lignes sans polygone : \col{Total}, \col{Guidimakha}, \col{Nouakchott-Ouest}, \col{Nouakchott-Nord}, \col{Nouakchott-Sud} ;
+  \item polygones sans ligne : \col{Guidimagha}, \col{Nouakchott Nord}, \col{Nouakchott Ouest}, \col{Nouakchott Sud}.
+\end{itemize}
+
+\textbf{Correction sans modifier les fichiers} : \col{table_correspondance.csv} convertit \textbf{4 noms}, un pour une raison d'orthographe (\col{Guidimakha} $\rightarrow$ \col{Guidimagha}) et trois pour une raison de ponctuation (tiret contre espace). La ligne \col{Total} est exclue de la jointure mais conservée à part comme référence nationale : on ne recalcule jamais un taux national en moyennant 15 taux.
+
+\begin{lstlisting}[language=Java,caption={Jointure à gauche et contrôles (extrait de \col{partie1.js}).}]
+const versGeo = new Map(correspondance.map(d => [d.nom_source, d.nom_geo]));
+const national = lignes.find(d => d.wilaya === "Total");
+const wilayas = lignes.filter(d => d.wilaya !== "Total")
+  .map(d => ({...d, nom_geo: versGeo.get(d.wilaya) ?? d.wilaya}));
+const parNom = d3.index(wilayas, d => d.nom_geo);   // erreur si une clé est en double
+const geo = rembobinerPourD3(geoBrut);               // anneaux inversés pour d3-geo
+for (const f of geo.features) f.properties.donnees = parNom.get(f.properties.adm1_name) ?? null;
+if (sansDonnee.length) throw new Error("Jointure incomplète : " + sansDonnee.join(", "));
+\end{lstlisting}
+
+\textbf{Validation} : la console affiche « 15 polygones joints / 15 ; sans donnée : 0 ; jointure interne : 15 lignes ; à gauche : 15 lignes ; clés en double : 0 ». L'outil \col{python tools/audit_join.py --table-de-correspondance starter/table_correspondance.csv} donne le même résultat (seule \col{Total} reste sans polygone, ce qui est normal). Mes prédictions (11, et 15 dont 4) correspondent à l'audit sans table. Si une wilaya restait sans donnée, la page affiche un message d'erreur et s'arrête.
+
+\begin{encadre}[Interpréter : « D3 ne nettoie rien »]
+Sans diagnostic, la jointure interne aurait donné une carte de 11 wilayas, sans erreur ni avertissement. Guidimakha et toute la capitale, soit environ 1,81 million d'habitants sur 4,93 millions, auraient disparu en silence, et toute moyenne « nationale » en aurait été faussée.
+\end{encadre}
+
+\subsection{Jointure spatiale (tâche 1.3)}
+
+Chaque point OSM est rattaché à la wilaya qui le contient avec \col{d3.geoContains}, après \col{rembobinerPourD3} (aire maximale d'une wilaya : 0,0064 sr). Sans rembobinage, chaque polygone désigne le complément du globe : le premier point est alors « contenu » dans 14 wilayas sur 15, ce qui est absurde.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lrr@{\hspace{1.6cm}}lrr@{}}
+\toprule
+\textbf{Wilaya} & \textbf{Étab.} & \textbf{Univ.} & \textbf{Wilaya} & \textbf{Étab.} & \textbf{Univ.}\\
+\midrule
+Adrar & 24 & 0 & Inchiri & 2 & 0\\
+Assaba & 41 & 0 & Nouakchott Nord & 98 & 0\\
+Brakna & 32 & 0 & Nouakchott Ouest & 115 & 14\\
+Dakhlet Nouadhibou & 12 & 0 & Nouakchott Sud & 141 & 4\\
+Gorgol & 20 & 0 & Tagant & 15 & 0\\
+Guidimagha & 30 & 0 & Tiris Zemmour & 10 & 0\\
+Hodh Chargui & 21 & 1 & Trarza & 14 & 1\\
+Hodh El Gharbi & 14 & 0 & \textbf{Hors wilaya} & \textbf{67} & \\
+\midrule
+\multicolumn{6}{@{}l}{\textbf{Contrôle} : $589 + 67 = 656$ points, identique à \col{audit_join.py}.}\\
+\bottomrule
+\end{tabular}
+\caption{Établissements d'enseignement OSM par wilaya (jointure spatiale n{:}1).}
+\end{table}
+
+Les points hors wilaya sont sur le littoral (par exemple $-17{,}089$ ; $20{,}832$, près de Nouadhibou) ou le long du fleuve Sénégal (par exemple $-16{,}427$ ; $16{,}200$). En cause : la simplification des limites (tolérance de 0,01°) et des établissements situés de l'autre côté de la frontière. \textbf{Cette carte mesure surtout l'activité des cartographes bénévoles} (Nouakchott Ouest : 115 points, Inchiri : 2). Pour trancher, il faudrait l'annuaire officiel des établissements.
+
+% ================================================================ 5
+\section{Choix de l'indicateur (tâche 1.4)}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lrrl@{}}
+\toprule
+\textbf{Mesure} & \textbf{Inchiri} & \textbf{Nouakchott-Sud} & \textbf{Dénominateur}\\
+\midrule
+Chômeurs (actifs $-$ occupés) & 2\,593 & 77\,419 & aucun (nombre absolu)\\
+Part des emplois du pays & \pct{1,2} & \pct{13,6} & occupés du pays\\
+Emplois pour 1\,000 personnes de 14-64 ans & 568,6 & 346,9 & population 14-64 ans\\
+Densité de population & 0,9 hab./km² & 1\,835,6 hab./km² & \col{area_sqkm}\\
+Chômage recalculé / fichier & \pct{18,12} / \pct{18,12} & \pct{35,99} / \pct{35,99} & actifs\\
+\bottomrule
+\end{tabular}
+\caption{Les quatre types de mesure, calculés dans le code pour deux wilayas.}
+\end{table}
+
+\textbf{Choix : \col{taux_occupation_14_64}} (occupés $\div$ population de 14-64 ans). Il répond à la question « où une personne en âge de travailler a-t-elle le plus de chances d'avoir un emploi ? ». Il ne dépend pas de la taille de la wilaya, contrairement aux effectifs, ni de qui se déclare actif, contrairement au taux de chômage.
+
+\textit{Deux phrases vraies qui semblent se contredire} : « Nouakchott-Sud compte 137\,683 personnes en emploi, douze fois plus qu'Inchiri (11\,715) » et « on a moins de chances d'avoir un emploi à Nouakchott-Sud (\pct{34,7}) qu'en Inchiri (\pct{56,9}) ». La première compte des personnes ; la seconde les rapporte à des populations très différentes (396\,872 contre 20\,603 personnes de 14-64 ans).
+
+% ================================================================ 6
+\section{Classification (tâche 1.5)}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Méthode} & \textbf{Seuils (\%)} & \textbf{Wilayas par classe}\\
+\midrule
+\rowcolor{brand!8} Ruptures naturelles (Jenks) & 32,10 · 36,88 · 43,86 · 56,86 & 1 · 6 · 4 · 3 · 1\\
+Quantiles & 33,25 · 34,49 · 37,22 · 43,93 & 3 · 3 · 3 · 3 · 3\\
+Intervalles égaux & 34,22 · 39,88 · 45,54 · 51,20 & 6 · 5 · 2 · 1 · 1\\
+\bottomrule
+\end{tabular}
+\caption{Seuils calculés dans \col{partie1.js} pour le taux d'occupation (5 classes, palette YlGnBu).}
+\end{table}
+
+\textbf{Choix : Jenks, 5 classes.} Avec 15 valeurs très asymétriques, Jenks isole les deux extrêmes (Inchiri en haut, Adrar à \pct{28,6} en bas) et regroupe les wilayas réellement proches, comme les quatre wilayas du sud-est entre \pct{36,9} et \pct{37,7}. Les quantiles coupent au contraire des valeurs presque identiques : Hodh El Gharbi (\pct{36,9}) et Hodh Chargui (\pct{37,3}) tombent dans deux classes différentes. Assaba et Hodh Chargui se retrouvent dans la même classe que Dakhlet Nouadhibou (\pct{43,9}), six points plus haut. \textbf{Nouakchott-Sud} (\pct{34,7}) change aussi de couleur : classe 2 avec Jenks, classe 3 avec les quantiles. Les intervalles égaux mettent 11 wilayas dans les deux classes claires et effacent presque tout contraste. La légende donne les bornes réelles de chaque classe et le nombre de wilayas qu'elle contient.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.49\linewidth]{carte_methode2.png}\hfill
+\includegraphics[width=0.49\linewidth]{carte_methode3.png}
+\caption{La même colonne classée par quantiles (à gauche) et par intervalles égaux (à droite). La carte retenue (Jenks) figure en page de titre et en figure~\ref{fig:carte}.}
+\end{figure}
+
+\textit{Le « seuil du ministre »} : un ministre choisirait un seuil unique bas (par exemple \pct{34}) pour afficher une majorité de wilayas « au-dessus » ; un journaliste critique couperait à \pct{36,2} (valeur nationale) pour montrer que 8 wilayas sur 15 sont en dessous. C'est pourquoi la légende indique la méthode, les bornes et la valeur nationale.
+
+% ================================================================ 7
+\section{Une carte publiable (tâche 1.6)}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{carte.png}
+\caption{Carte finale (partie 1) : taux d'occupation des 14-64 ans, Jenks, projection Equal Earth, carton sur Nouakchott.}
+\label{fig:carte}
+\end{figure}
+
+\begin{tabularx}{\linewidth}{@{}>{\bfseries}p{3.2cm}X@{}}
+Titre & Affirmatif : « C'est dans le nord minier et à Nouakchott-Ouest qu'une personne de 14-64 ans a le plus de chances d'avoir un emploi ». Il reste vrai avec les trois classifications. \\
+Sous-titre & Indicateur, définition (occupés $\div$ population de 14-64 ans), unité, année, valeur nationale (\pct{36,2}). \\
+Légende & Bornes min–max observées de chaque classe, nombre de wilayas, méthode, valeur nationale ; entrée « donnée absente » (hachures) si besoin. \\
+Projection & Equal Earth, à aires égales : la surface colorée est proportionnelle à la surface réelle. \\
+Nouakchott & Carton dédié, relié à la carte par un trait de rappel. \\
+Palette & Séquentielle YlGnBu (ColorBrewer), lisible par les daltoniens et en niveaux de gris. \\
+Échelle, nord & Volontairement absents : carte d'un seul pays, nord en haut, et une barre d'échelle unique serait fausse en Equal Earth. \\
+Source & Organisme, fichier, colonne, année, licence des limites, auteur. \\
+\end{tabularx}
+
+% ================================================================ 8
+\section{Conception de l'interface}
+
+L'application compte trois pages (accueil, carte, récit) qui partagent une seule feuille de style, \col{starter/style.css}. Elle ne charge aucune ressource externe, car le TP doit fonctionner hors ligne.
+
+\begin{itemize}[leftmargin=1.3em]
+  \item \textbf{Navigation} : barre fixe et translucide (accueil · carte · récit), page courante signalée par \col{aria-current}.
+  \item \textbf{Hiérarchie visuelle} : titres affirmatifs en grand corps, chapeau, \emph{indicateurs clés} nationaux (population, taux d'occupation, chômage, emplois) lus dans la ligne \col{Total}.
+  \item \textbf{Cartes de contenu} : chaque vue est posée sur une carte blanche à coins arrondis et à ombre douce, avec un titre et un sous-titre explicatif.
+  \item \textbf{Contrôles segmentés} pour la classification, la bascule taux / effectifs et l'axe du nuage ; liste déroulante stylée pour l'indicateur.
+  \item \textbf{Récit en étapes numérotées} (1 à 6) ; les six rubriques d'analyse du contre-exemple sont présentées en grille.
+  \item \textbf{Thème sombre automatique} (\col{prefers-color-scheme}) : toutes les couleurs d'interface sont des variables CSS. Les palettes de données ne changent pas, pour garder la même lecture.
+  \item \textbf{Responsive} : carte et barres côte à côte au-delà de 900~px, l'une sous l'autre en dessous ; tableaux défilants ; vérifié à 375~px.
+  \item \textbf{Accessibilité} : focus visible, formes atteignables au clavier (\col{tabindex="0"}, touche Entrée), infobulle au focus, respect de \col{prefers-reduced-motion}.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\linewidth]{accueil.png}
+\caption{Page d'accueil : navigation, chiffres clés et accès aux trois livrables.}
+\end{figure}
+
+% ================================================================ 9
+\section{Lecture critique de la carte (tâche 1.7)}
+
+\begin{tabularx}{\linewidth}{@{}>{\bfseries\color{brand}}p{2.6cm}X@{}}
+\toprule
+Observation & En 2023, le taux d'occupation des 14-64 ans est de \pct{56,9} en Inchiri, \pct{47,5} au Tiris Zemmour et \pct{43,9} à Dakhlet Nouadhibou. \\
+Comparaison & C'est 6 à 20 points de plus que la valeur nationale (\pct{36,2}) et que toutes les wilayas du fleuve (de \pct{32,1} en Brakna à \pct{37,2} en Guidimakha) ; Adrar, pourtant au nord, est dernier (\pct{28,6}). \\
+Interprétation & Cela suggère que les chances d'emploi sont plus fortes là où se trouvent les activités minières et portuaires, et non dans « le nord » en général. \\
+Hypothèse & Une explication possible serait l'attraction de travailleurs adultes, surtout des hommes, par les mines et le port. Il faudrait des données de migration et d'emploi par secteur pour la tester. \\
+Preuve & \col{dataset.csv}, colonnes \col{taux_occupation_14_64}, \col{occupes_14_64}, \col{pop_14_64}, ligne \col{Total} ; recalcul occupés $\div$ population de 14-64 ans conforme au fichier. \\
+Limite & Moyennes de wilaya (MAUP : Inchiri, 20\,603 personnes de 14-64 ans, pèse autant sur la carte que Nouakchott-Sud, 396\,872) ; données déclaratives ; une seule date. \\
+\bottomrule
+\end{tabularx}
+
+% ================================================================ 10
+\section{Le récit interactif (partie 2)}
+
+\subsection{Conception (tâche 2.1)}
+\begin{enumerate}[nosep,leftmargin=1.4em]
+  \item \textbf{Question} : où sont les opportunités d'emploi ?
+  \item \textbf{Contexte} : \pct{26,4} de chômage au RGPH 2023, qu'on ne peut pas comparer aux \pct{14,04} de l'enquête ANSADE.
+  \item \textbf{Première observation} : le taux d'occupation est le plus haut dans le nord minier.
+  \item \textbf{Exploration} : carte et classement liés, comparaison de deux wilayas.
+  \item \textbf{Contre-exemple} : bascule en effectifs et nuage « part des femmes ».
+  \item \textbf{Conclusion} : deux priorités selon la question, sans causalité.
+\end{enumerate}
+\textit{Choix éditorial annoncé} : la page s'ouvre sur les taux, triés par ordre décroissant, avec une palette séquentielle. Le texte d'observation invite explicitement le lecteur à basculer en effectifs.
+
+\subsection{Architecture du code}
+Une seule source de vérité, l'objet \col{etat} (indicateur, mode, variable de l'axe $x$, wilaya survolée, sélection). \textbf{Cinq fonctions le modifient} (\col{definirIndicateur}, \col{definirMode}, \col{definirX}, \col{definirSurvol}, \col{basculerSelection}) et \textbf{deux le lisent} pour redessiner (\col{maj}, qui appelle les quatre vues, et \col{majSurlignage}). Aucune vue n'en « surveille » une autre.
+
+\begin{lstlisting}[language=Java,caption={Barres liées par clé : entrée, mise à jour, sortie (extrait de \col{partie2.js}).}]
+// La clé pcode attache chaque groupe à SA wilaya, quel que soit l'ordre du tableau.
+gBarres.selectAll("g.ligne").data(wilayas, d => d.pcode).join(
+  enter  => /* création des 15 groupes au premier appel */ creerLigne(enter),
+  update => update,          // déplacement et longueur, avec transition
+  exit   => exit.remove()    // n'arrive pas : toujours 15 wilayas
+).call(g => g.transition(t).attr("transform", d => `translate(0, ${yB(d.pcode)})`));
+\end{lstlisting}
+
+Les cercles proportionnels utilisent \col{d3.scaleSqrt} : c'est la \emph{surface} qui doit être proportionnelle à l'effectif, donc le rayon varie comme la racine carrée. Avec \col{scaleLinear}, une wilaya deux fois plus peuplée paraîtrait quatre fois plus grosse.
+
+\subsection{Interactions justifiées (tâches 2.2 à 2.4)}
+{\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{3.6cm}@{}}
+\toprule
+\textbf{Interaction} & \textbf{Question du lecteur} & \textbf{Ce qu'elle révèle} & \textbf{Ce qu'elle peut cacher}\\
+\midrule\endhead
+Survol / focus (carte, barres, nuage) $\rightarrow$ infobulle et surlignage partout & Quelle valeur exacte, et sur combien de personnes ? & Taux, unité, population concernée, effectif ; même wilaya dans toutes les vues & Peu de chose si l'étiquette suffit ; devient un tap sur téléphone\\
+Clic / Entrée $\rightarrow$ tableau comparant deux wilayas et le pays & Comment cette wilaya se compare-t-elle à une autre ? & Taux et effectifs côte à côte, chômage femmes / hommes & Les 13 autres wilayas sortent du regard\\
+Sélecteur d'indicateur & La conclusion tient-elle avec un autre indicateur ? & Avec le chômage, autre géographie (Nouakchott, Adrar) ; hachures et avertissement pour le rural & On peut choisir l'indicateur qui arrange (Q19)\\
+Bascule taux / effectifs (transitions, \col{scaleSqrt}) & Où sont les gens concernés ? & Nouakchott et Hodh Chargui en tête ; Inchiri dernier & Les effectifs favorisent les grandes wilayas\\
+Axe du nuage (femmes, université, urbain) & Une caractéristique de la population accompagne-t-elle le taux ? & $r=-0{,}86$ entre part des femmes et taux d'occupation & Corrélation entre moyennes : erreur écologique\\
+\bottomrule
+\end{longtable}}
+
+\textbf{Petites populations} : avec un indicateur par milieu, un avertissement s'affiche quand la population concernée est inférieure à 15\,000 personnes (Dakhlet Nouadhibou, Tiris Zemmour et Inchiri en rural). Les wilayas sans milieu rural sont hachurées, jamais grisées comme une petite valeur.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.82\textheight,keepaspectratio]{recit_ordinateur.png}
+\caption{Le récit sur ordinateur : indicateurs clés, carte et classement liés, comparaison Inchiri / Nouakchott-Sud, contre-exemple.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,trim={0 0 0 900},clip]{recit_effectifs.png}\par\medskip
+\includegraphics[width=\linewidth,trim={0 0 0 900},clip]{recit_rural.png}
+\caption{En haut, bascule en effectifs (cercles proportionnels, barres réordonnées) ; en bas, chômage rural avec hachures et avertissement « taux fragiles ».}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[height=0.55\textheight,trim={0 3050 0 0},clip]{recit_telephone.png}\hspace{0.8cm}
+\includegraphics[width=0.5\linewidth]{recit_sombre.png}
+\caption{À gauche, le récit à 375~px de large (une seule colonne) ; à droite, le thème sombre automatique.}
+\end{figure}
+
+% ================================================================ 11
+\clearpage
+\section{Ma thèse mise à l'épreuve (tâche 2.5)}
+
+\begin{tabularx}{\linewidth}{@{}>{\bfseries\color{brand}}p{3cm}X@{}}
+\toprule
+Ce que je pensais & Le taux d'occupation 2023 est plus élevé dans le nord-ouest minier et portuaire que dans la vallée du fleuve. \\
+Vue de test & Le nuage « part des femmes $\times$ taux d'occupation » et la bascule en effectifs. \\
+Observation & Sur les taux, la thèse tient (minimum du nord-ouest \pct{43,9} contre maximum du fleuve \pct{37,2}). Mais le taux d'occupation baisse quand la part des femmes augmente ($r=-0{,}86$). En Inchiri, le chômage déclaré est de \pct{47,4} pour les femmes contre \pct{11,5} pour les hommes. En effectifs, Inchiri est dernier (11\,715 emplois) et Nouakchott concentre \pct{32,2} des emplois du pays. \\
+Interprétation & Le test aurait pu renverser la thèse, si le fleuve avait eu de meilleurs taux ou si le nord avait eu un chômage féminin bas : c'est donc un vrai test. \\
+Conclusion & \textbf{Thèse nuancée} : plus de chances d'emploi dans le nord-ouest minier en 2023 (\col{taux_occupation_14_64}, RGPH 2023), surtout pour les hommes, et pour très peu de personnes. \\
+Hypothèse & Une population active masculine attirée par les mines et le port. La composition de la population serait alors un facteur de confusion. \\
+\bottomrule
+\end{tabularx}
+
+\textit{Ce qui me ferait changer d'avis une deuxième fois} : le taux d'occupation \emph{par sexe} et par wilaya (le fichier ne donne que l'activité et le chômage par sexe), ainsi que des données de migration interne.
+
+% ================================================================ 12
+\section{Réponses aux questions Q1 à Q20}
+
+\begin{description}[leftmargin=0pt,style=nextline,itemsep=0.5em,font=\bfseries\color{accent}]
+\item[Q1. Jointure interne silencieuse]
+Guidimakha et les trois Nouakchott disparaissent : la carte ne colore que 11 polygones. Une moyenne « nationale » calculée sur ces lignes exclurait environ 1,81 million d'habitants sur 4,93 millions. C'est plus dangereux qu'une erreur : rien ne signale le problème.
+
+\item[Q2. Bac : deux lignes par wilaya]
+On obtient 30 lignes pour 15 polygones (cardinalité n{:}1). Chaque wilaya serait dessinée deux fois, la dernière couleur l'emportant, et une somme compterait deux fois les candidats. Pour rendre la clé unique : filtrer une année avant de joindre (\col{annee == 2026}), ou utiliser la clé composite \col{wilaya + annee} et pivoter les années en colonnes.
+
+\item[Q3. EDS : 14 régions pour 15 wilayas]
+Tiris Zemmour et Inchiri sont fusionnées en une seule région d'enquête (787 femmes et 383 hommes interrogés). Attribuer la même valeur aux deux wilayas leur prêterait une valeur qui n'est pas la leur. Deux solutions honnêtes : (1) dessiner un polygone fusionné avec une légende qui l'explique, au prix de code supplémentaire ; (2) hachurer les deux wilayas avec la mention « valeur régionale commune » et l'effectif d'enquête, au prix d'une information moins directe pour le lecteur.
+
+\item[Q4. Années des sources]
+Chômage : 2023 ; internet : 2019-2021 ; bac : 2025-2026. Le sous-titre doit le dire : « chômage : RGPH 2023 ; internet : EDS 2019-2021 ; bac : session 2026 ». Une population projetée de 2022 ne peut pas servir de dénominateur à des admis de 2025 : années, populations et natures différentes. Il faut rapporter les admis à \col{inscrits} ou à \col{presents}.
+
+\item[Q5. Ordres de grandeur]
+\col{taux_chomage_14_64} vaut 26,43 (en \%) ; \col{taux_analphabetisme_15_plus} vaut 0,3069 (une proportion). Sur un même axe, l'analphabétisme semble nul. Avec « \% » dans les deux légendes, le lecteur lirait « \pct{0,31} d'analphabètes » au lieu de \pct{30,7}. Il faut convertir avant de représenter.
+
+\item[Q6. Vrais et faux zéros]
+Ce ne sont pas des zéros. 0 université dans OSM signifie seulement que personne n'en a cartographié ; l'absence de chômage rural à Nouakchott signifie qu'il n'y a pas de milieu rural (\col{null}). Sur la carte : hachures et entrée de légende dédiée, jamais la couleur de la classe la plus basse. Dans le code : tester \col{v == null} avant tout calcul, car \col{+null} vaut 0.
+
+\item[Q7. Le plus d'emplois n'est pas la meilleure chance]
+Non. Nouakchott-Sud a le plus de personnes en emploi (137\,683) mais un taux d'occupation de \pct{34,7}, sous la valeur nationale. Inchiri offre la meilleure chance (\pct{56,9}) avec seulement 11\,715 emplois.
+
+\item[Q8. Aplats d'un nombre absolu]
+Nouakchott-Sud (77\,419 chômeurs) et Nouakchott-Nord (71\,672) seraient les plus foncés mais minuscules à l'écran, tandis que Hodh Chargui (28\,659) colorerait une immense surface. L'œil lit la couleur par unité de surface : une wilaya grande ou peuplée fonce mécaniquement. Un nombre se représente par des cercles proportionnels (\col{d3.scaleSqrt}).
+
+\item[Q9. Quantiles et intervalles égaux]
+Quantiles : 3 wilayas dans la classe la plus foncée (Inchiri \pct{56,9}, Tiris Zemmour \pct{47,5}, Nouakchott-Ouest \pct{44,2}). Dakhlet Nouadhibou (\pct{43,9}), à 0,35 point, tombe dans la classe en dessous, et la valeur extrême est noyée avec des valeurs 12 points plus basses. Intervalles égaux : Inchiri seul dans la classe la plus foncée, 11 wilayas dans les deux plus claires.
+
+\item[Q10. Deux messages opposés]
+Sur \col{taux_chomage_14_64}, les intervalles égaux donnent 6 · 4 · 2 · \textbf{0} · 3 wilayas, soit le message « quelques wilayas en difficulté ». Les quantiles mettent 6 wilayas dans les deux classes foncées, soit « un pays coupé en deux », et séparent Guidimakha (\pct{19,37}) d'Assaba (\pct{19,43}), à 0,06 point d'écart. La classification trompeuse est celle des quantiles : elle invente des ruptures. Avec les intervalles égaux, il faut en revanche signaler la classe vide.
+
+\item[Q11. Un chômage faible n'est pas un marché solide]
+Hodh Chargui : chômage $-7{,}5$ points par rapport au pays, mais taux d'occupation $+1{,}1$ point seulement ; Guidimakha : $-7{,}1$ et $+1{,}0$. L'écart sur le chômage est bien plus grand parce que leur taux d'activité est bas (\pct{45,98} et \pct{46,13}, contre \pct{49,24}) : qui ne se déclare pas actif ne compte pas comme chômeur. Inchiri fait exception : chômage $-8{,}3$ points et occupation $+20{,}6$ points, grâce à un taux d'activité de \pct{69,44}.
+
+\item[Q12. Urbain, rural, ensemble]
+Trarza : urbain \pct{28,27}, rural \pct{20,49}, ensemble \pct{23,09}. Tiris Zemmour : urbain \pct{35,23}, rural \pct{2,02}, ensemble \pct{25,60}. La valeur unique cache un écart de 8 à 33 points entre milieux, et dépend de la part urbaine de la population. Au niveau national, \pct{26,43} cache \pct{31,04} en milieu urbain et \pct{19,48} en milieu rural.
+
+\item[Q13. Population concernée]
+Un taux ne dit pas combien de personnes il touche. Inchiri : \pct{18,12} de chômage sur 14\,308 actifs ; Hodh Chargui : \pct{18,94} sur 151\,335 actifs, soit 10,6 fois plus. Cela représente environ 2\,600 chômeurs contre 28\,700.
+
+\item[Q14. État initial]
+La page s'ouvre sur les taux d'occupation, triés par ordre décroissant, avec le foncé pour « plus d'emploi ». Un lecteur passif retient « le nord minier ». Un état initial en effectifs aurait montré « Nouakchott » ; une palette rouge sur le chômage aurait désigné Nouakchott et Adrar comme « zones en crise ». Le texte d'observation donne donc les deux lectures.
+
+\item[Q15. Le chômage rural le plus bas]
+Tiris Zemmour : \pct{2,02}, pour une population rurale de 10\,720 habitants (tous âges). Je ne le mets pas en titre : la page l'affiche avec un avertissement. Même prudence pour l'EDS, dont les effectifs interrogés varient de 643 femmes (Dakhlet Nouadhibou) à 1\,786 (Guidimagha).
+
+\item[Q16. Université et chômage]
+La plus forte part de niveau université se trouve à Nouakchott-Ouest (\pct{13,8}, chômage \pct{21,7}), puis à Nouakchott-Nord (\pct{5,8}, chômage \pct{35,8}). Sur 15 wilayas, $r=0{,}12$ : pas d'association. Même avec une association, on ne pourrait pas conclure que former plus réduit ou augmente le chômage (erreur écologique, effet de la ville). Il faudrait des données individuelles de chômage par diplôme, suivies dans le temps.
+
+\item[Q17. Densité]
+Nouakchott-Nord compte 2\,810 hab./km², Nouakchott-Sud 1\,836, contre moins de 34 partout ailleurs. La ville concentre à la fois les diplômés (part université et log de la densité : $r=0{,}43$) et une population qui se déclare active et cherche un emploi salarié (part urbaine et chômage : $r=0{,}55$). L'urbanisation peut faire varier ensemble deux indicateurs sans lien direct entre eux.
+
+\item[Q18. Internet (EDS) et occupation (RGPH)]
+On ne peut pas conclure : les années diffèrent (2019-2021 contre 2023) ; l'EDS a 14 régions pour 15 wilayas ; c'est une enquête avec marge d'erreur face à un recensement ; et les populations ne sont pas les mêmes (femmes de 15-49 ans ou hommes de 15-59 ans, contre ensemble des 14-64 ans).
+
+\item[Q19. Interaction de confirmation]
+Exemples : un filtre « wilayas minières seulement », un tri qui masque les petites wilayas, ou un menu limité aux indicateurs où le nord est en tête. Une interaction qui permet vraiment de trouver un contre-exemple montre toutes les wilayas et change la mesure sans que je choisisse le résultat, comme la bascule en effectifs ou le nuage « part des femmes ».
+
+\item[Q20. Quel chiffre national citer ?]
+Seul \pct{26,4} est cohérent avec ma carte (RGPH 2023, 14-64 ans, chômage déclaré au recensement), et le sous-titre doit le préciser. Comparer la carte aux \pct{14,04} (ANSADE, BIT), \pct{12,1} (ILOSTAT) ou \pct{10,3} (Banque mondiale) serait trompeur : méthodes, âges et dates diffèrent.
+\end{description}
+
+% ================================================================ 13
+\section{Recommandation à l'institution}
+
+\begin{encadre}[Note : quelles inégalités géographiques traiter en priorité ?]
+Les données du recensement RGPH 2023 (ANSADE) font apparaître deux priorités distinctes, selon que l'on raisonne en chances individuelles ou en nombre de personnes.
+
+\textbf{1. En nombre de personnes : Nouakchott-Nord et Nouakchott-Sud.} Ces deux wilayas comptent 149\,091 chômeurs déclarés de 14-64 ans, soit \pct{40,9} des chômeurs du pays (\col{actifs_14_64} $-$ \col{occupes_14_64}). Leurs taux de chômage sont de \pct{35,8} et \pct{36,0}, contre \pct{26,4} au niveau national. La vue « effectifs » du récit les place en tête. Un dispositif implanté là toucherait le plus grand nombre de personnes.
+
+\textbf{2. En chances individuelles : Adrar, Brakna et Tagant.} Adrar cumule le taux d'occupation le plus bas (\pct{28,6}) et le chômage le plus élevé (\pct{37,8}) ; Brakna (\pct{32,1}) et Tagant (\pct{32,6}) suivent (carte de la partie 1). Ces wilayas concernent beaucoup moins de monde (41\,580 personnes de 14-64 ans en Adrar) : y agir est un choix d'équité, avec un coût par bénéficiaire plus élevé.
+
+\textbf{3. Une inégalité transversale : les femmes.} Dans les wilayas du nord-ouest où l'emploi semble abondant, le chômage déclaré des femmes dépasse \pct{47} (Inchiri \pct{47,4}, Tiris Zemmour \pct{52,9}), contre 11 à \pct{22} pour les hommes.
+
+\textbf{Limites.} Ces chiffres sont déclaratifs, datent d'une seule période et décrivent des moyennes de wilaya. Ils ne disent rien des causes. Le chômage du recensement n'est pas comparable à celui de l'enquête emploi (\pct{14,04}, normes du BIT). Rien ici ne permet d'affirmer qu'une formation réduirait le chômage.
+
+\textbf{À vérifier avant d'agir} : les taux par sexe et par âge au niveau des moughataas, l'enquête emploi par wilaya, et des entretiens de terrain avec les employeurs et les demandeurs d'emploi de Nouakchott et d'Adrar.
+\end{encadre}
+
+% ================================================================ 14
+\section{Journal d'usage de l'IA}
+
+{\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{1.5cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{4.1cm}>{\raggedright\arraybackslash}p{4.6cm}@{}}
+\toprule
+\textbf{Tâche} & \textbf{Demande} & \textbf{Vérification} & \textbf{Modifié ou rejeté, et pourquoi}\\
+\midrule\endhead
+1.2 & Diagnostic (\col{Set}) et jointure à gauche avec \col{d3.index} & Comptes identiques à \col{audit_join.py} (11 $\rightarrow$ 15, 0 sans donnée) & Rejeté : supprimer \col{Total} sans la garder ; elle sert de référence nationale\\
+1.3 & Jointure spatiale \col{d3.geoContains} & $589+67=656$, comptes identiques à l'audit & Message « aire $\approx 4\pi$ » corrigé en « $>2\pi$ »\\
+1.5 & Trois échelles et tableau des seuils & Seuils recalculés hors navigateur (Node et \col{lib/jenks.js}) & —\\
+1.6 & Mise en page de la carte & Captures relues ; source et année visibles & Étiquettes déplacées (chevauchements) ; flèche du nord et barre d'échelle refusées\\
+2.2–2.4 & Vues liées, état partagé, bascule, filtre milieu & Console sans erreur ; 15 barres ; test à 375~px ; trois clics successifs & Trait national masqué en mode effectifs\\
+2.5 & Nuage et corrélation de Pearson & $r$ recalculé hors navigateur ($-0{,}86$ ; $0{,}12$ ; $0{,}55$) & Formulations causales retirées, remplacées par une hypothèse\\
+Design & Interface moderne et responsive, thème sombre & Captures à 1280~px, 375~px et en thème sombre & Police web externe refusée (fonctionnement hors ligne) ; palettes de données inchangées\\
+Rapport & Rédaction à partir des chiffres calculés & Chaque chiffre relu dans \col{dataset.csv} ou dans la console & À relire et reformuler pour les phases « Sans IA »\\
+\bottomrule
+\end{longtable}}
+
+\textbf{Fonctions clés, expliquées.}
+\begin{itemize}[nosep,leftmargin=1.3em]
+  \item \col{d3.index(t, d => d.nom_geo)} construit un dictionnaire nom $\rightarrow$ ligne et lève une erreur si un nom est en double : jointure et contrôle des doublons en une seule étape.
+  \item \col{d3.geoContains(f, [lon, lat])} teste l'appartenance d'un point à un polygone sur la sphère ; elle exige le sens d'anneaux de d3-geo, d'où \col{rembobinerPourD3}.
+  \item \col{d3.scaleThreshold().domain(seuilsJenks(v, 5))} place chaque valeur dans la classe $i$ si $s_{i-1}\le x<s_i$.
+  \item \col{.data(wilayas, d => d.pcode).join(...)} relie chaque barre à sa wilaya par le P-code : quand l'indicateur change, la même barre se déplace au lieu d'être recréée.
+\end{itemize}
+
+% ================================================================ 15
+\section{Bonus et déploiement}
+\begin{itemize}[leftmargin=1.3em]
+  \item \textbf{Tâche 2.4 (facultative)} : faite (bascule taux / effectifs avec cercles \col{scaleSqrt} et transitions ; filtre urbain / rural avec hachures et avertissement sous 15\,000 habitants).
+  \item \textbf{Bonus B, palier 1} : nuage éducation / emploi lié à la carte et aux barres (survol et clic partagés).
+  \item \textbf{Bonus E} : le site est statique (HTML, CSS, JS, données locales) et prêt pour GitHub Pages (\emph{Settings $\rightarrow$ Pages $\rightarrow$ main}, dossier racine). Les chemins relatifs respectent la casse des noms de fichiers.
+\end{itemize}
+
+% ================================================================ 16
+\section{Conclusion}
+La question « où sont les opportunités ? » n'a pas de réponse unique. Par habitant de 14-64 ans, la chance d'avoir un emploi est la plus forte dans le nord minier et à Nouakchott-Ouest. En nombre de personnes, l'enjeu se trouve à Nouakchott-Nord et Nouakchott-Sud. Et derrière les moyennes de wilaya se cache un écart très marqué entre femmes et hommes. Le travail montre surtout que chaque étape (jointure, choix du dénominateur, classification, état initial de la page) peut changer le message. C'est pourquoi la carte et le récit annoncent leurs choix, montrent leurs limites et laissent au lecteur une vue capable de les contredire.
+
+\appendix
+\section{Structure du dépôt}
+\begin{lstlisting}[language={},caption={Arborescence des fichiers livrés.}]
+TP_SIG_D3/
+|-- index.html                     page d'accueil
+|-- starter/
+|   |-- style.css                  interface commune (thème clair/sombre, responsive)
+|   |-- partie1.html, partie1.js   carte (tâches 1.1 à 1.7)
+|   |-- partie2.html, partie2.js   récit interactif (tâches 2.1 à 2.5)
+|   `-- table_correspondance.csv   noms convertis pour la jointure
+|-- captures/                      9 captures d'écran
+|-- rapport.md, rapport_22018.pdf  rapport Markdown et PDF
+|-- rapport_latex/rapport.tex      ce rapport
+|-- data/, lib/, tools/            inchangés
+\end{lstlisting}
+
+\end{document}

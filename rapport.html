@@ -6,7 +6,7 @@ img[alt*="téléphone"]{max-width:45%}
 table{border-collapse:collapse;width:100%;font-size:9.5pt;margin:8px 0}th,td{border:1px solid #ccd;padding:3px 6px;vertical-align:top}th{background:#f1eef4}
 code{background:#f4f4f6;padding:0 3px;border-radius:3px;font-size:9.5pt}blockquote{border-left:4px solid #6b2d6b;margin:0;padding:4px 12px;background:#f8f5fa}
 @page{size:A4;margin:14mm}</style></head><body><h1>TP : Où sont les opportunités ?</h1>
-<p>Nom : <em>(à compléter)</em> — Matricule : <em>(à compléter)</em><br>Date : 5 décembre 2026<br>Dépôt GitHub : <em>(à compléter : <a href="https://github.com/VOTRE-COMPTE/TP_SIG_D3">https://github.com/VOTRE-COMPTE/TP_SIG_D3</a>)</em><br>Site déployé (bonus E) : <em>(à compléter : <a href="https://VOTRE-COMPTE.github.io/TP_SIG_D3/">https://VOTRE-COMPTE.github.io/TP_SIG_D3/</a>)</em></p>
+<p>Nom : <strong>Souleyman Baba</strong> — Matricule : <strong>22018</strong><br>Date : 5 décembre 2026<br>Dépôt GitHub : <em>(à compléter : <a href="https://github.com/VOTRE-COMPTE/TP_SIG_D3">https://github.com/VOTRE-COMPTE/TP_SIG_D3</a>)</em><br>Site déployé (bonus E) : <em>(à compléter : <a href="https://VOTRE-COMPTE.github.io/TP_SIG_D3/">https://VOTRE-COMPTE.github.io/TP_SIG_D3/</a>)</em></p>
 <h2>Captures</h2>
 <p><img src="captures/carte.png" alt="Carte finale (Jenks)">
 <img src="captures/carte_methode2.png" alt="Autre classification (quantiles)">
@@ -14,7 +14,9 @@ code{background:#f4f4f6;padding:0 3px;border-radius:3px;font-size:9.5pt}blockquo
 <img src="captures/recit_ordinateur.png" alt="Récit, ordinateur">
 <img src="captures/recit_telephone.png" alt="Récit, téléphone (375 px)">
 <img src="captures/recit_effectifs.png" alt="Récit, bascule en effectifs">
-<img src="captures/recit_rural.png" alt="Récit, filtre milieu rural (hachures et avertissement)"></p>
+<img src="captures/recit_rural.png" alt="Récit, filtre milieu rural (hachures et avertissement)">
+<img src="captures/recit_sombre.png" alt="Récit, thème sombre automatique">
+<img src="captures/accueil.png" alt="Page d&#39;accueil"></p>
 <h2>Ce que je remarque dans les données</h2>
 <ol>
 <li><code>dataset.csv</code> compte <strong>16 lignes</strong> pour <strong>15 wilayas</strong> : la première ligne, <code>Total</code>, est l&#39;ensemble du pays. C&#39;est elle qui donne les valeurs nationales officielles (ex. <code>taux_chomage_14_64</code> = 26,43 %).</li>
@@ -221,6 +223,18 @@ code{background:#f4f4f6;padding:0 3px;border-radius:3px;font-size:9.5pt}blockquo
 <li><strong>Pas d&#39;échelle ni de flèche du nord</strong> : carte d&#39;un seul pays, nord en haut, et la projection Equal Earth fait varier l&#39;échelle selon la latitude (une barre unique serait fausse).</li>
 <li><strong>Source</strong> complète : organisme, fichier, colonne, année, licence des limites, auteur.</li>
 </ul>
+<h3>Interface (design de l&#39;application)</h3>
+<p>Les trois pages (accueil, carte, récit) partagent une feuille de style unique, <code>starter/style.css</code>, sans aucune ressource externe (le TP doit fonctionner hors ligne) :</p>
+<ul>
+<li><strong>barre de navigation</strong> fixe (accueil · carte · récit), page courante signalée par <code>aria-current</code> ;</li>
+<li><strong>cartes</strong> (fond blanc, coins arrondis, ombre douce) pour chaque vue ; <strong>indicateurs clés</strong> nationaux en tête du récit (population, taux d&#39;occupation, chômage, emplois), lus dans la ligne <code>Total</code> ;</li>
+<li><strong>contrôles segmentés</strong> (classification, taux / effectifs, axe du nuage) et liste déroulante stylée ;</li>
+<li><strong>étapes numérotées</strong> du récit (1 à 6) ; les six rubriques du contre-exemple en grille de cartes ;</li>
+<li><strong>thème sombre automatique</strong> (<code>prefers-color-scheme</code>), couleurs définies par variables CSS ; les palettes de données (YlGnBu, YlOrRd) ne changent pas, pour garder la même lecture ;</li>
+<li><strong>responsive</strong> : grille carte + barres sur deux colonnes au-delà de 900 px, une colonne en dessous ; tableaux défilants ; vérifié à 375 px ;</li>
+<li><strong>accessibilité</strong> : focus visible, formes atteignables au clavier, infobulle au focus, <code>prefers-reduced-motion</code> respecté ;</li>
+<li>partie 1 : infobulle au survol, transitions de couleur entre classifications et tableau des seuils des trois méthodes, qui surligne la méthode affichée.</li>
+</ul>
 <h2>Interprétation (Observation, Comparaison, Interprétation, Hypothèse, Preuve, Limite)</h2>
 <ul>
 <li><strong>Observation</strong> : en 2023, le taux d&#39;occupation des 14-64 ans est de 56,9 % en Inchiri, 47,5 % au Tiris Zemmour et 43,9 % à Dakhlet Nouadhibou.</li>
@@ -373,6 +387,14 @@ code{background:#f4f4f6;padding:0 3px;border-radius:3px;font-size:9.5pt}blockquo
 <td>Nuage et calcul de r</td>
 <td>r recalculé hors navigateur (−0,86 ; 0,12 ; 0,55)</td>
 <td>Formulations causales (« les mines expliquent ») retirées du texte : remplacées par une hypothèse</td>
+</tr>
+<tr>
+<td>Design</td>
+<td>Claude Code</td>
+<td>Interface moderne et responsive (feuille de style commune, navigation, thème sombre)</td>
+<td><code>style.css</code>, nouvelle structure HTML</td>
+<td>Captures à 1280 px, à 375 px et en thème sombre ; console sans erreur</td>
+<td>Rejeté : police web externe (Google Fonts), car le TP doit marcher sans internet ; palettes de données inchangées en thème sombre</td>
 </tr>
 <tr>
 <td>Rapport</td>

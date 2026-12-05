@@ -2,7 +2,7 @@
 // Ouvrez cette page avec un serveur local (python -m http.server 8000 à la racine du TP),
 // puis http://localhost:8000/starter/partie1.html. Gardez la console ouverte (F12).
 
-const AUTEUR = "Souleyman"; // à adapter : nom de l'auteur affiché dans la source de la carte
+const AUTEUR = "Souleyman Baba (matricule 22018)"; // auteur affiché dans la source de la carte
 
 let lignes, geoBrut, points, correspondance;
 try {
@@ -133,6 +133,7 @@ for (const m of Object.keys(echelles)) {
   console.log(`Seuils ${m} :`, seuilsDe(m).map(s => +s.toFixed(2)), "; wilayas par classe :", parClasse);
 }
 
+
 // ---------------------------------------------------------------------------
 // Tâche 1.6 : La carte
 // ---------------------------------------------------------------------------
@@ -140,14 +141,15 @@ const nationalTaux = national[INDICATEUR];
 document.getElementById("titre").textContent =
   "C'est dans le nord minier et à Nouakchott-Ouest qu'une personne de 14-64 ans a le plus de chances d'avoir un emploi";
 document.getElementById("sous-titre").innerHTML =
-  `Taux d'occupation des 14-64 ans (personnes en emploi ÷ population de 14 à 64 ans), en %, par wilaya, recensement 2023. ` +
+  `Taux d'occupation des 14-64 ans (personnes en emploi ÷ population de 14 à 64 ans), en %, par wilaya, recensement RGPH 2023. ` +
   `Valeur nationale : <b>${f1(nationalTaux)}&nbsp;%</b>.`;
 document.getElementById("etat").remove();
 document.getElementById("source").innerHTML =
-  `Source : ANSADE, RGPH 2023, « Indicateurs démographiques et socioéconomiques niveau Wilayas » (<code>dataset.csv</code>, ` +
+  `<b>Source</b> : ANSADE, RGPH 2023, « Indicateurs démographiques et socioéconomiques niveau Wilayas » (<code>dataset.csv</code>, ` +
   `colonne <code>taux_occupation_14_64</code>) ; limites : COD-AB v03, ANSADE / OCHA (CC BY-IGO). ` +
-  `Projection Equal Earth (aires égales). Déclaratif (recensement) : un emploi informel peut être sous-déclaré. ` +
-  `Carte : ${AUTEUR}, ${new Date().getFullYear()}.`;
+  `Projection Equal Earth (aires égales). Données déclaratives (recensement) : un emploi informel peut être sous-déclaré. ` +
+  `<b>Carte</b> : ${AUTEUR}, 2026.`;
+document.getElementById("auteur-pied").textContent = AUTEUR;
 
 const L = 900, H = 640;
 const svg = d3.select("#carte").append("svg")
@@ -158,8 +160,8 @@ const svg = d3.select("#carte").append("svg")
 const defs = svg.append("defs");
 defs.append("pattern").attr("id", "hachures").attr("width", 6).attr("height", 6)
   .attr("patternUnits", "userSpaceOnUse").attr("patternTransform", "rotate(45)")
-  .call(p => p.append("rect").attr("width", 6).attr("height", 6).attr("fill", "#fff"))
-  .call(p => p.append("line").attr("y2", 6).attr("stroke", "#7b8494").attr("stroke-width", 2));
+  .call(p => p.append("rect").attr("class", "hach-fond").attr("width", 6).attr("height", 6))
+  .call(p => p.append("line").attr("class", "hach-trait").attr("y2", 6).attr("stroke-width", 2));
 
 const projection = d3.geoEqualEarth().fitExtent([[270, 10], [L - 10, H - 10]], geo);
 const chemin = d3.geoPath(projection);
@@ -167,27 +169,45 @@ const estNouakchott = f => f.properties.adm1_name.startsWith("Nouakchott");
 
 const gCarte = svg.append("g");
 const gCarton = svg.append("g");
-const gLegende = svg.append("g").attr("class", "legende").attr("transform", "translate(10, 20)");
+const gLegende = svg.append("g").attr("class", "legende").attr("transform", "translate(14, 22)");
 
 // Carton : les trois wilayas de Nouakchott (≈ 1 450 000 habitants, invisibles à l'échelle du pays).
 const nkc = {type: "FeatureCollection", features: geo.features.filter(estNouakchott)};
-const cadre = {x: 20, y: 370, l: 220, h: 230};
-const projCarton = d3.geoEqualEarth().fitExtent([[cadre.x + 15, cadre.y + 28], [cadre.x + cadre.l - 15, cadre.y + cadre.h - 10]], nkc);
+const cadre = {x: 14, y: 370, l: 226, h: 236};
+const projCarton = d3.geoEqualEarth().fitExtent([[cadre.x + 15, cadre.y + 30], [cadre.x + cadre.l - 15, cadre.y + cadre.h - 10]], nkc);
 const cheminCarton = d3.geoPath(projCarton);
 
 const couleurDe = (m, d) => (d == null || valeur(d) == null) ? "url(#hachures)" : echelles[m](valeur(d));
 const estFonce = c => d3.lab(c).l < 55;
 
+// Infobulle légère (survol et focus clavier).
+const bulle = d3.select("body").append("div").attr("class", "tooltip").attr("role", "tooltip");
+function montrer(e, f) {
+  const d = f.properties.donnees;
+  bulle.html(`<div class="tt-titre">${f.properties.adm1_name}</div>` +
+    `<div class="tt-val">${f1(valeur(d))} %</div>` +
+    `<div class="tt-ligne">${fEntier(d.occupes_14_64)} personnes en emploi sur ${fEntier(d.pop_14_64)} de 14-64 ans</div>` +
+    `<div class="tt-ligne">${valeur(d) >= nationalTaux ? "+" : "−"}${f1(Math.abs(valeur(d) - nationalTaux))} pt par rapport au pays (${f1(nationalTaux)} %)</div>`);
+  const r = e.type === "focus" ? e.target.getBoundingClientRect() : null;
+  const px = r ? r.right + scrollX : e.pageX, py = r ? r.top + scrollY : e.pageY;
+  const w = bulle.node().offsetWidth;
+  bulle.style("left", Math.min(px + 14, scrollX + innerWidth - w - 10) + "px").style("top", py + 14 + "px").style("opacity", 1);
+}
+const cacher = () => bulle.style("opacity", 0);
+const interactif = sel => sel.attr("tabindex", 0).attr("aria-label", f => `${f.properties.adm1_name} : ${f1(valeur(f.properties.donnees))} %`)
+  .on("pointerenter pointermove focus", montrer).on("pointerleave blur", cacher);
+
 function dessiner(methode) {
   const ech = echelles[methode];
+  const classeEtiquette = f => "etiquette" + (estFonce(ech(valeur(f.properties.donnees))) ? " claire" : "");
+  const t = svg.transition().duration(450);
+
   // Carte principale
   gCarte.selectAll("path.wilaya").data(geo.features, f => f.properties.adm1_pcode)
-    .join("path").attr("class", "wilaya").attr("d", chemin)
-    .attr("fill", f => couleurDe(methode, f.properties.donnees))
-    .selectAll("title").data(f => [f]).join("title")
-    .text(f => `${f.properties.adm1_name} : ${f1(valeur(f.properties.donnees))} %`);
+    .join(enter => enter.append("path").attr("class", "wilaya").attr("d", chemin).call(interactif))
+    .transition(t).attr("fill", f => couleurDe(methode, f.properties.donnees));
   gCarte.selectAll("text.etiquette").data(geo.features.filter(f => !estNouakchott(f)), f => f.properties.adm1_pcode)
-    .join("text").attr("class", f => "etiquette" + (estFonce(ech(valeur(f.properties.donnees))) ? " claire" : ""))
+    .join("text").attr("class", classeEtiquette)
     .attr("text-anchor", "middle")
     .attr("transform", f => {
       const [x, y] = chemin.centroid(f);
@@ -196,52 +216,70 @@ function dessiner(methode) {
       return `translate(${x + decalage[0]},${y + decalage[1]})`;
     })
     .selectAll("tspan").data(f => [f.properties.adm1_name, f1(valeur(f.properties.donnees)) + " %"]).join("tspan")
-    .attr("x", 0).attr("dy", (_, i) => i ? "1.15em" : 0).attr("font-weight", (_, i) => i ? 700 : 400).text(t => t);
+    .attr("x", 0).attr("dy", (_, i) => i ? "1.15em" : 0).attr("font-weight", (_, i) => i ? 700 : 450).text(s => s);
 
   // Carton Nouakchott
   gCarton.selectAll("path.wilaya").data(nkc.features, f => f.properties.adm1_pcode)
-    .join("path").attr("class", "wilaya").attr("d", cheminCarton)
-    .attr("fill", f => couleurDe(methode, f.properties.donnees))
-    .selectAll("title").data(f => [f]).join("title")
-    .text(f => `${f.properties.adm1_name} : ${f1(valeur(f.properties.donnees))} %`);
+    .join(enter => enter.append("path").attr("class", "wilaya").attr("d", cheminCarton).call(interactif))
+    .transition(t).attr("fill", f => couleurDe(methode, f.properties.donnees));
   gCarton.selectAll("text.etiquette").data(nkc.features, f => f.properties.adm1_pcode)
-    .join("text").attr("class", f => "etiquette" + (estFonce(ech(valeur(f.properties.donnees))) ? " claire" : ""))
+    .join("text").attr("class", classeEtiquette)
     .attr("text-anchor", "middle")
     .attr("transform", f => { const [x, y] = cheminCarton.centroid(f); return `translate(${x},${y})`; })
     .selectAll("tspan").data(f => [f.properties.adm1_name.replace("Nouakchott ", "NKC-"), f1(valeur(f.properties.donnees)) + " %"]).join("tspan")
-    .attr("x", 0).attr("dy", (_, i) => i ? "1.15em" : 0).attr("font-weight", (_, i) => i ? 700 : 400).text(t => t);
+    .attr("x", 0).attr("dy", (_, i) => i ? "1.15em" : 0).attr("font-weight", (_, i) => i ? 700 : 450).text(s => s);
 
   // Légende : bornes réelles (min et max observés) de chaque classe, unité, méthode.
   const classes = couleurs.map(c => {
     const vals = valeurs.filter(v => ech(v) === c);
-    return {couleur: c, n: vals.length, min: d3.min(vals), max: d3.max(vals), seuil: ech.invertExtent(c)};
+    return {couleur: c, n: vals.length, min: d3.min(vals), max: d3.max(vals)};
   });
   gLegende.selectAll("*").remove();
-  gLegende.append("text").attr("font-weight", 700).text("Taux d'occupation 14-64 ans (%)");
-  gLegende.append("text").attr("y", 16).text(`Classes : ${NOMS_METHODES[methode]}, ${K} classes`);
+  gLegende.append("text").attr("class", "titre-leg").attr("font-size", 13).text("Taux d'occupation, 14-64 ans (%)");
+  gLegende.append("text").attr("class", "sous-leg").attr("y", 17).text(`${NOMS_METHODES[methode][0].toUpperCase() + NOMS_METHODES[methode].slice(1)}, ${K} classes`);
   const ligne = gLegende.selectAll("g.classe").data(classes.slice().reverse()).join("g")
-    .attr("class", "classe").attr("transform", (_, i) => `translate(0, ${30 + i * 26})`);
-  ligne.append("rect").attr("width", 30).attr("height", 20).attr("fill", d => d.couleur).attr("stroke", "#7b8494").attr("stroke-width", 0.5);
-  ligne.append("text").attr("x", 38).attr("y", 14)
-    .text(d => d.n ? `${f1(d.min)} – ${f1(d.max)}  (${d.n} wilaya${d.n > 1 ? "s" : ""})` : "classe vide (0 wilaya)");
-  const yNat = 30 + K * 26 + 8;
-  gLegende.append("text").attr("y", yNat + 10).text(`Valeur nationale : ${f1(nationalTaux)} %`);
+    .attr("class", "classe").attr("transform", (_, i) => `translate(0, ${32 + i * 27})`);
+  ligne.append("rect").attr("class", "sw").attr("rx", 4).attr("width", 34).attr("height", 21).attr("fill", d => d.couleur);
+  ligne.append("text").attr("x", 44).attr("y", 15).attr("font-weight", 600)
+    .text(d => d.n ? `${f1(d.min)} – ${f1(d.max)}` : "classe vide");
+  ligne.append("text").attr("x", 132).attr("y", 15).attr("class", "sous-leg")
+    .text(d => `${d.n} wilaya${d.n > 1 ? "s" : ""}`);
+  const yNat = 32 + K * 27 + 10;
+  gLegende.append("line").attr("class", "ref").attr("x1", 0).attr("x2", 34).attr("y1", yNat + 6).attr("y2", yNat + 6);
+  gLegende.append("text").attr("x", 44).attr("y", yNat + 10).text(`Mauritanie : ${f1(nationalTaux)} %`);
   if (valeurs.length < wilayas.length) {
-    const g = gLegende.append("g").attr("transform", `translate(0, ${yNat + 20})`);
-    g.append("rect").attr("width", 30).attr("height", 20).attr("fill", "url(#hachures)").attr("stroke", "#7b8494");
-    g.append("text").attr("x", 38).attr("y", 14).text("donnée absente");
+    const g = gLegende.append("g").attr("transform", `translate(0, ${yNat + 22})`);
+    g.append("rect").attr("class", "sw").attr("rx", 4).attr("width", 34).attr("height", 21).attr("fill", "url(#hachures)");
+    g.append("text").attr("x", 44).attr("y", 15).text("donnée absente");
   }
   document.querySelectorAll("[data-methode]").forEach(b => b.setAttribute("aria-pressed", b.dataset.methode === methode));
+  dessinerTableauSeuils(methode);
 }
 
+// Tableau des seuils (tâche 1.5) : bornes et effectif de chaque classe pour les trois méthodes.
+function dessinerTableauSeuils(active) {
+  const lignesT = Object.keys(echelles).map(m => {
+    const ech = echelles[m];
+    const parClasse = couleurs.map(c => valeurs.filter(v => ech(v) === c).length);
+    return {m, seuils: seuilsDe(m).map(s => f2(s)).join(" · "), parClasse: parClasse.join(" · ")};
+  });
+  const table = d3.select("#tableau-seuils").selectAll("table").data([0]).join("table");
+  table.selectAll("thead").data([0]).join("thead").selectAll("tr").data([0]).join("tr")
+    .selectAll("th").data(["Méthode", "Seuils (%)", "Wilayas par classe (clair → foncé)"]).join("th").text(s => s);
+  table.selectAll("tbody").data([0]).join("tbody").selectAll("tr").data(lignesT, d => d.m).join("tr")
+    .style("font-weight", d => d.m === active ? 700 : 400)
+    .style("background", d => d.m === active ? "var(--brand-soft)" : null)
+    .selectAll("td").data(d => [NOMS_METHODES[d.m], d.seuils, d.parClasse]).join("td").text(s => s);
+}
+const f2 = fr.format(",.2f");
+
 // Cadre du carton et trait de rappel vers Nouakchott sur la carte principale.
-gCarton.append("rect").attr("class", "carton-cadre").attr("x", cadre.x).attr("y", cadre.y).attr("width", cadre.l).attr("height", cadre.h);
-gCarton.append("text").attr("x", cadre.x + 8).attr("y", cadre.y + 18).attr("font-size", 12).attr("font-weight", 700)
+gCarton.append("rect").attr("class", "carton-cadre").attr("rx", 10).attr("x", cadre.x).attr("y", cadre.y).attr("width", cadre.l).attr("height", cadre.h);
+gCarton.append("text").attr("x", cadre.x + 12).attr("y", cadre.y + 20).attr("font-size", 12).attr("font-weight", 700)
   .text("Zoom : Nouakchott (3 wilayas)");
 const [xN, yN] = chemin.centroid(nkc);
-gCarte.append("circle").attr("cx", xN).attr("cy", yN).attr("r", 9).attr("fill", "none").attr("stroke", "#1d2433").attr("stroke-width", 1.2);
-gCarte.append("line").attr("x1", xN - 9).attr("y1", yN + 3).attr("x2", cadre.x + cadre.l).attr("y2", cadre.y + 10)
-  .attr("stroke", "#1d2433").attr("stroke-width", 0.8).attr("stroke-dasharray", "3 2");
+gCarte.append("circle").attr("class", "rappel").attr("cx", xN).attr("cy", yN).attr("r", 9).style("stroke-dasharray", "none").style("stroke-width", 1.3);
+gCarte.append("line").attr("class", "rappel").attr("x1", xN - 9).attr("y1", yN + 3).attr("x2", cadre.x + cadre.l).attr("y2", cadre.y + 12);
 // Pas de flèche du nord ni d'échelle : carte d'un seul pays, nord en haut, et Equal Earth fait varier
 // l'échelle linéaire selon la latitude (une barre d'échelle unique serait fausse au nord comme au sud).
 

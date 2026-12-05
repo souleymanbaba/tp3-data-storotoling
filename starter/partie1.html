@@ -3,45 +3,75 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" href="data:,">
-<title>Partie 1 : Ma carte des opportunités</title>
-<style>
-  body { font: 16px/1.5 system-ui, sans-serif; margin: 0 auto; max-width: 1000px; padding: 16px; color: #1d2433; background: #fff; }
-  h1 { font-size: 1.55rem; line-height: 1.25; margin: 0.2em 0 0.3em; }
-  #sous-titre { margin: 0 0 0.8em; color: #3d4556; }
-  #etat { background: #eef6f0; border: 1px solid #24563a; color: #24563a; padding: 8px 12px; border-radius: 6px; font-size: 14px; }
-  #erreur { display: none; background: #fff4ed; border: 2px solid #9a3412; padding: 12px; border-radius: 6px; }
-  svg { display: block; width: 100%; height: auto; }
-  .commandes { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 14px; margin: 6px 0; }
-  .commandes button { font: inherit; padding: 4px 10px; border: 1px solid #7b8494; border-radius: 4px; background: #fff; cursor: pointer; }
-  .commandes button[aria-pressed="true"] { background: #1d2433; color: #fff; border-color: #1d2433; }
-  .wilaya { stroke: #fff; stroke-width: 0.8; }
-  .etiquette { font-size: 11px; fill: #1d2433; paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
-  .etiquette.claire { fill: #fff; stroke: #1d2433; stroke-width: 2.5px; }
-  .carton-cadre { fill: #f7f8fa; stroke: #7b8494; stroke-width: 1; }
-  .legende text { font-size: 12px; fill: #1d2433; }
-  #source { font-size: 13px; color: #4b5363; border-top: 1px solid #d5d9e0; padding-top: 6px; }
-</style>
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f6e8c'/%3E%3Cpath d='M16 7a6 6 0 0 0-6 6c0 4.5 6 11 6 11s6-6.5 6-11a6 6 0 0 0-6-6z' fill='%23fff'/%3E%3C/svg%3E">
+<title>Carte des opportunités · Mauritanie 2023</title>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <h1 id="titre">Titre à écrire</h1>
-  <p id="sous-titre">Sous-titre à écrire</p>
-  <p id="etat" role="status">Chargement du kit…</p>
-  <div id="erreur" role="alert"></div>
-  <div class="commandes" role="group" aria-label="Méthode de classification">
-    Classification&nbsp;:
-    <button data-methode="jenks" aria-pressed="true">Ruptures naturelles (Jenks)</button>
-    <button data-methode="quantile" aria-pressed="false">Quantiles</button>
-    <button data-methode="egal" aria-pressed="false">Intervalles égaux</button>
-  </div>
-  <div id="carte"></div>
-  <p id="source"></p>
+  <nav class="nav" aria-label="Navigation principale">
+    <div class="nav-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0-6 6c0 4.5 6 12 6 12s6-7.5 6-12a6 6 0 0 0-6-6zm0 8.3a2.3 2.3 0 1 1 0-4.6 2.3 2.3 0 0 1 0 4.6z" fill="#fff"/></svg></span>
+        <span class="brand-text">Opportunités · Mauritanie</span>
+      </a>
+      <div class="nav-links">
+        <a href="../index.html">Accueil</a>
+        <a href="partie1.html" aria-current="page">Carte</a>
+        <a href="partie2.html">Récit interactif</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="page">
+    <header class="hero">
+      <p class="kicker">Partie 1 · Carte des opportunités</p>
+      <h1 id="titre">Titre à écrire</h1>
+      <p class="lead" id="sous-titre">Sous-titre à écrire</p>
+    </header>
+
+    <p id="etat" class="status" role="status">Chargement du kit…</p>
+    <div id="erreur" class="error" role="alert"></div>
+
+    <section class="card" aria-labelledby="titre">
+      <div class="card-head">
+        <div>
+          <p class="card-title">Taux d'occupation des 14-64 ans par wilaya, 2023</p>
+          <p class="card-sub">Survolez une wilaya pour lire sa valeur · projection Equal Earth (aires égales)</p>
+        </div>
+        <div class="field" role="group" aria-label="Méthode de classification">
+          <span class="label small muted">Classification</span>
+          <div class="segmented">
+            <button data-methode="jenks" aria-pressed="true">Jenks</button>
+            <button data-methode="quantile" aria-pressed="false">Quantiles</button>
+            <button data-methode="egal" aria-pressed="false">Intervalles égaux</button>
+          </div>
+        </div>
+      </div>
+      <div id="carte"></div>
+      <p id="source" class="footer"></p>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <p class="card-title">Seuils des trois classifications (5 classes)</p>
+          <p class="card-sub">Même colonne, mêmes couleurs : seule la découpe change. La méthode affichée est surlignée.</p>
+        </div>
+      </div>
+      <div class="table-wrap" id="tableau-seuils"></div>
+    </section>
+
+    <footer class="footer">
+      <p>TP Data storytelling · M2 Data Engineering &amp; Machine Learning · 2026-2027 · <span id="auteur-pied"></span></p>
+    </footer>
+  </main>
 
   <script>
     if (location.protocol === "file:") {
       const e = document.getElementById("etat");
-      e.style.cssText = "background:#fff4ed;border-color:#9a3412;color:#9a3412";
-      e.innerHTML = "<b>Ouvrez cette page avec un serveur local</b> (Live Server, ou <code>python -m http.server 8000</code> à la racine du TP), puis http://localhost:8000/starter/partie" + location.pathname.slice(-6, -5) + ".html. En double-cliquant, le navigateur bloque la lecture des données.";
+      e.className = "error"; e.style.display = "block";
+      e.innerHTML = "<b>Ouvrez cette page avec un serveur local</b> (Live Server, ou <code>python -m http.server 8000</code> à la racine du TP), puis http://localhost:8000/starter/partie1.html. En double-cliquant, le navigateur bloque la lecture des données.";
     }
   </script>
   <script src="../lib/d3.v7.9.0.min.js"></script>

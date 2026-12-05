@@ -1,7 +1,9 @@
 // Partie 2 : Mon récit interactif en D3.
 // Reprend la jointure de la partie 1 (table_correspondance.csv) et la carte Equal Earth.
 
-const AUTEUR = "Souleyman"; // à adapter
+const AUTEUR = "Souleyman Baba (matricule 22018)";
+const CSS = getComputedStyle(document.documentElement);
+const VIDE = CSS.getPropertyValue("--map-empty").trim() || "#e6e9f0";
 
 let lignes, geoBrut, correspondance;
 try {
@@ -138,8 +140,8 @@ const svgC = d3.select("#vue-carte").append("svg").attr("viewBox", `0 0 ${LC} ${
   .attr("role", "img").attr("aria-label", "Carte des wilayas de Mauritanie");
 svgC.append("defs").append("pattern").attr("id", "hachures").attr("width", 6).attr("height", 6)
   .attr("patternUnits", "userSpaceOnUse").attr("patternTransform", "rotate(45)")
-  .call(p => p.append("rect").attr("width", 6).attr("height", 6).attr("fill", "#fff"))
-  .call(p => p.append("line").attr("y2", 6).attr("stroke", "#7b8494").attr("stroke-width", 2));
+  .call(p => p.append("rect").attr("class", "hach-fond").attr("width", 6).attr("height", 6))
+  .call(p => p.append("line").attr("class", "hach-trait").attr("y2", 6).attr("stroke-width", 2));
 const projection = d3.geoEqualEarth().fitExtent([[190, 10], [LC - 6, HC - 10]], geo);
 const chemin = d3.geoPath(projection);
 const nkc = {type: "FeatureCollection", features: geo.features.filter(f => f.properties.adm1_name.startsWith("Nouakchott"))};
@@ -150,11 +152,11 @@ const cheminCarton = d3.geoPath(projCarton);
 const gPoly = svgC.append("g");
 const gCarton = svgC.append("g");
 gCarton.append("rect").attr("x", cadre.x).attr("y", cadre.y).attr("width", cadre.l).attr("height", cadre.h)
-  .attr("fill", "#f7f8fa").attr("stroke", "#7b8494");
+  .attr("class", "carton-cadre").attr("rx", 10);
 gCarton.append("text").attr("x", cadre.x + 6).attr("y", cadre.y + 16).attr("font-size", 12).attr("font-weight", 700).text("Zoom : Nouakchott");
 const [xN, yN] = chemin.centroid(nkc);
 svgC.append("line").attr("x1", xN).attr("y1", yN).attr("x2", cadre.x + cadre.l).attr("y2", cadre.y + 8)
-  .attr("stroke", "#1d2433").attr("stroke-width", 0.8).attr("stroke-dasharray", "3 2");
+  .attr("class", "rappel");
 const gCercles = svgC.append("g");
 const gLegC = svgC.append("g").attr("class", "legende").attr("transform", "translate(6, 14)");
 const rayon = d3.scaleSqrt().range([0, 42]); // surface ∝ effectif (et non le rayon)
@@ -166,11 +168,11 @@ function dessinerCarte() {
   gPoly.selectAll("path.wilaya").data(wilayas, d => d.pcode).join("path")
     .attr("class", "wilaya").attr("d", d => chemin(d.feature)).call(rendreInteractif)
     .attr("aria-label", d => d.nom)
-    .transition(t).attr("fill", d => effectifs ? "#e9ebf0" : remplissage(d));
+    .transition(t).attr("fill", d => effectifs ? VIDE : remplissage(d));
   gCarton.selectAll("path.wilaya").data(nkc.features.map(f => f.properties.donnees), d => d.pcode).join("path")
     .attr("class", "wilaya").attr("d", d => cheminCarton(d.feature)).call(rendreInteractif)
     .attr("aria-label", d => d.nom)
-    .transition(t).attr("fill", d => effectifs ? "#e9ebf0" : remplissage(d));
+    .transition(t).attr("fill", d => effectifs ? VIDE : remplissage(d));
   gCarton.selectAll("text.lab").data(nkc.features.map(f => f.properties.donnees), d => d.pcode).join("text")
     .attr("class", "lab etiquette-bulle").attr("text-anchor", "middle")
     .attr("x", d => cheminCarton.centroid(d.feature)[0]).attr("y", d => cheminCarton.centroid(d.feature)[1] + 4)
@@ -182,7 +184,7 @@ function dessinerCarte() {
     .join(enter => enter.append("circle").attr("class", "cercle").attr("r", 0)
       .attr("cx", d => chemin.centroid(d.feature)[0]).attr("cy", d => chemin.centroid(d.feature)[1]))
     .call(rendreInteractif).attr("aria-label", d => d.nom)
-    .attr("fill-opacity", 0.85).attr("stroke", "#fff").attr("stroke-width", 1)
+    .attr("fill-opacity", 0.88).style("stroke", "var(--surface)").attr("stroke-width", 1)
     .style("pointer-events", effectifs ? "auto" : "none")
     .attr("fill", d => remplissage(d))
     .order()
@@ -190,15 +192,15 @@ function dessinerCarte() {
 
   // Légende
   gLegC.selectAll("*").remove();
-  gLegC.append("text").attr("font-weight", 700).text(I.court + " (%)");
-  gLegC.append("text").attr("y", 15).attr("fill", "#4b5363").text("Jenks, 5 classes");
+  gLegC.append("text").attr("class", "titre-leg").text(I.court[0].toUpperCase() + I.court.slice(1) + " (%)");
+  gLegC.append("text").attr("y", 15).attr("class", "sous-leg").text("Jenks, 5 classes");
   const lignesLeg = gLegC.selectAll("g.c").data(I.classes.map((b, i) => ({b, c: I.palette[i]})).reverse()).join("g")
     .attr("transform", (_, i) => `translate(0, ${24 + i * 21})`);
-  lignesLeg.append("rect").attr("width", 24).attr("height", 16).attr("fill", d => d.c).attr("stroke", "#7b8494").attr("stroke-width", .5);
+  lignesLeg.append("rect").attr("width", 24).attr("height", 16).attr("fill", d => d.c).attr("class", "sw").attr("rx", 3);
   lignesLeg.append("text").attr("x", 30).attr("y", 12).text(d => `${f1(d.b[0])} – ${f1(d.b[1])}`);
   let y = 24 + 5 * 21 + 4;
   if (wilayas.some(d => estVide(I.taux(d)))) {
-    gLegC.append("rect").attr("y", y).attr("width", 24).attr("height", 16).attr("fill", HACHURES).attr("stroke", "#7b8494");
+    gLegC.append("rect").attr("y", y).attr("width", 24).attr("height", 16).attr("fill", HACHURES).attr("class", "sw").attr("rx", 3);
     gLegC.append("text").attr("x", 30).attr("y", y + 12).text("sans milieu rural");
     y += 22;
   }
@@ -207,9 +209,9 @@ function dessinerCarte() {
     gLegC.append("text").attr("y", y + 14).attr("font-weight", 700).text("Surface ∝ effectif");
     const base = y + 20 + 2 * rayon(refs[2]);
     refs.forEach(v => {
-      gLegC.append("circle").attr("cx", 45).attr("cy", base - rayon(v)).attr("r", rayon(v)).attr("fill", "none").attr("stroke", "#4b5363");
+      gLegC.append("circle").attr("cx", 45).attr("cy", base - rayon(v)).attr("r", rayon(v)).attr("fill", "none").style("stroke", "var(--ink-2)");
       gLegC.append("text").attr("x", 92).attr("y", base - 2 * rayon(v) + 4).text(fEntier(v));
-      gLegC.append("line").attr("x1", 45).attr("x2", 90).attr("y1", base - 2 * rayon(v)).attr("y2", base - 2 * rayon(v)).attr("stroke", "#9aa0ab");
+      gLegC.append("line").attr("x1", 45).attr("x2", 90).attr("y1", base - 2 * rayon(v)).attr("y2", base - 2 * rayon(v)).style("stroke", "var(--line-2)");
     });
   }
 }
@@ -314,7 +316,7 @@ function dessinerNuage() {
   gBulles.selectAll("circle.bulle").data(pts, d => d.pcode)
     .join(enter => enter.append("circle").attr("class", "bulle").attr("cx", d => xN2(X.v(d))).attr("cy", d => yN2(I.taux(d))).attr("r", 0))
     .call(rendreInteractif).attr("aria-label", d => d.nom)
-    .attr("fill-opacity", 0.85).attr("stroke", "#fff")
+    .attr("fill-opacity", 0.88).style("stroke", "var(--surface)")
     .transition(t).attr("cx", d => xN2(X.v(d))).attr("cy", d => yN2(I.taux(d))).attr("r", d => rN(d.pop_14_64))
     .attr("fill", d => I.couleur(I.taux(d)));
   gLabN.selectAll("text").data(pts, d => d.pcode).join("text").attr("class", "etiquette-bulle")
@@ -359,11 +361,14 @@ function afficherInfobulle(pcode, e) {
   if (!pcode) { bulle.style("opacity", 0); return; }
   const d = parCode.get(pcode), I = ind();
   const tx = I.taux(d);
-  bulle.html(`<b>${d.nom}</b><br>${I.libelle}&nbsp;: <b>${estVide(tx) ? "pas de valeur (aucun milieu rural)" : f1(tx) + " %"}</b>` +
-    `<br>Population concernée&nbsp;: ${estVide(I.pop(d)) ? "aucune" : fEntier(I.pop(d))} (${I.libPop})` +
-    (I.effectif ? `<br>${I.libEffectif}&nbsp;: ${fEntier(I.effectif(d))}` : "") +
-    (I.milieu && !estVide(I.pop(d)) && I.pop(d) < SEUIL_PETITE_POP ? `<br>⚠ moins de ${fEntier(SEUIL_PETITE_POP)} personnes : taux fragile` : "") +
-    `<br><span style="color:#4b5363">Clic ou Entrée : comparer</span>`);
+  bulle.html(`<div class="tt-titre">${d.nom}</div>` +
+    `<div class="tt-ligne">${I.libelle}</div>` +
+    `<div class="tt-val">${estVide(tx) ? "pas de valeur" : f1(tx) + " %"}</div>` +
+    (estVide(tx) ? `<div class="tt-ligne">aucun milieu rural (cellule vide, pas un zéro)</div>` : "") +
+    `<div class="tt-ligne">Population concernée : <b>${estVide(I.pop(d)) ? "aucune" : fEntier(I.pop(d))}</b> (${I.libPop})</div>` +
+    (I.effectif ? `<div class="tt-ligne">${I.libEffectif} : <b>${fEntier(I.effectif(d))}</b></div>` : "") +
+    (I.milieu && !estVide(I.pop(d)) && I.pop(d) < SEUIL_PETITE_POP ? `<div class="tt-warn">⚠ moins de ${fEntier(SEUIL_PETITE_POP)} personnes : taux fragile</div>` : "") +
+    `<div class="tt-aide">Clic ou Entrée : comparer</div>`);
   let px, py;
   if (e && e.pageX != null && e.type !== "focus") { px = e.pageX; py = e.pageY; }
   else { const r = e.target.getBoundingClientRect(); px = r.right + scrollX; py = r.top + scrollY; }
@@ -410,6 +415,10 @@ function maj() { majTextes(); dessinerCarte(); dessinerBarres(); dessinerNuage()
 
 // Textes fixes (chiffres lus dans le fichier)
 const W = n => wilayas.find(d => d.wilaya === n);
+document.getElementById("kpi-pop").textContent = fEntier(national.population);
+document.getElementById("kpi-occ").textContent = f1(national.taux_occupation_14_64) + " %";
+document.getElementById("kpi-chom").textContent = f1(national.taux_chomage_14_64) + " %";
+document.getElementById("kpi-emp").textContent = fEntier(national.occupes_14_64);
 document.getElementById("ctx-occ").textContent = f1(national.taux_occupation_14_64) + " %";
 document.getElementById("ctx-chom").textContent = f1(national.taux_chomage_14_64) + " %";
 const top = wilayas.slice().sort((a, b) => b.taux_occupation_14_64 - a.taux_occupation_14_64);
@@ -421,13 +430,13 @@ document.getElementById("obs-texte").innerHTML =
   `Mais ${top[0].nom} ne compte que ${fEntier(top[0].occupes_14_64)} personnes en emploi, quand les trois wilayas de Nouakchott en comptent ` +
   `${fEntier(nkcEmplois)} (${f1(100 * nkcEmplois / national.occupes_14_64)} % des emplois du pays). Basculez en <b>effectifs</b> pour le voir.`;
 const inc = W("Inchiri"), tz = W("Tiris Zemmour"), dn = W("Dakhlet Nouadhibou");
-document.getElementById("contre-texte").innerHTML = `<dl>
-  <dt>Observation</dt><dd>Avec « part des femmes » en abscisse, les wilayas à fort taux d'occupation sont celles où les femmes sont minoritaires&nbsp;:
-  Inchiri (${f1(inc.part_femmes_pct)} % de femmes), Tiris Zemmour (${f1(tz.part_femmes_pct)} %), Dakhlet Nouadhibou (${f1(dn.part_femmes_pct)} %), contre ${f1(national.part_femmes_pct)} % au niveau national.</dd>
-  <dt>Comparaison</dt><dd>Dans ces trois wilayas, le chômage déclaré des femmes atteint ${f1(inc.taux_chomage_14_64_femmes)} %, ${f1(tz.taux_chomage_14_64_femmes)} % et ${f1(dn.taux_chomage_14_64_femmes)} %, contre ${f1(inc.taux_chomage_14_64_hommes)} %, ${f1(tz.taux_chomage_14_64_hommes)} % et ${f1(dn.taux_chomage_14_64_hommes)} % pour les hommes (national&nbsp;: ${f1(national.taux_chomage_14_64_femmes)} % contre ${f1(national.taux_chomage_14_64_hommes)} %).</dd>
-  <dt>Interprétation</dt><dd>Le « nord qui emploie » est surtout un nord où vivent beaucoup d'hommes actifs&nbsp;: la moyenne de wilaya mélange des situations très différentes selon le sexe.</dd>
-  <dt>Hypothèse</dt><dd>Des emplois miniers et portuaires attireraient des hommes venus d'ailleurs (facteur de confusion&nbsp;: la composition de la population). Il faudrait des données de migration et d'emploi par secteur pour le tester.</dd>
-  <dt>Limite</dt><dd>15 moyennes de wilaya ne disent rien des individus (erreur écologique)&nbsp;; données déclaratives du recensement.</dd></dl>`;
+document.getElementById("contre-texte").innerHTML = `<dl class="analyse">
+  <div><dt>Observation</dt><dd>Avec « part des femmes » en abscisse, les wilayas à fort taux d'occupation sont celles où les femmes sont minoritaires&nbsp;:
+  Inchiri (${f1(inc.part_femmes_pct)} % de femmes), Tiris Zemmour (${f1(tz.part_femmes_pct)} %), Dakhlet Nouadhibou (${f1(dn.part_femmes_pct)} %), contre ${f1(national.part_femmes_pct)} % au niveau national.</dd></div>
+  <div><dt>Comparaison</dt><dd>Dans ces trois wilayas, le chômage déclaré des femmes atteint ${f1(inc.taux_chomage_14_64_femmes)} %, ${f1(tz.taux_chomage_14_64_femmes)} % et ${f1(dn.taux_chomage_14_64_femmes)} %, contre ${f1(inc.taux_chomage_14_64_hommes)} %, ${f1(tz.taux_chomage_14_64_hommes)} % et ${f1(dn.taux_chomage_14_64_hommes)} % pour les hommes (national&nbsp;: ${f1(national.taux_chomage_14_64_femmes)} % contre ${f1(national.taux_chomage_14_64_hommes)} %).</dd></div>
+  <div><dt>Interprétation</dt><dd>Le « nord qui emploie » est surtout un nord où vivent beaucoup d'hommes actifs&nbsp;: la moyenne de wilaya mélange des situations très différentes selon le sexe.</dd></div>
+  <div><dt>Hypothèse</dt><dd>Des emplois miniers et portuaires attireraient des hommes venus d'ailleurs (facteur de confusion&nbsp;: la composition de la population). Il faudrait des données de migration et d'emploi par secteur pour le tester.</dd></div>
+  <div><dt>Limite</dt><dd>15 moyennes de wilaya ne disent rien des individus (erreur écologique)&nbsp;; données déclaratives du recensement.</dd></div></dl>`;
 document.getElementById("conclusion").innerHTML =
   `Par habitant de 14-64 ans, la chance d'avoir un emploi est plus forte dans le nord minier et à Nouakchott-Ouest, mais surtout pour les hommes. ` +
   `En nombre de personnes, le problème est à Nouakchott&nbsp;: Nouakchott-Nord et Nouakchott-Sud cumulent ${fEntier(W("Nouakchott-Nord").chomeurs + W("Nouakchott-Sud").chomeurs)} chômeurs ` +

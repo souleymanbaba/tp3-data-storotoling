@@ -3,16 +3,64 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" href="data:,">
-<title>TP : Où sont les opportunités ?</title>
-<style>body { font: 17px/1.6 system-ui, sans-serif; max-width: 640px; margin: 0 auto; padding: 24px 16px; color: #1d2433; }</style>
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f6e8c'/%3E%3Cpath d='M16 7a6 6 0 0 0-6 6c0 4.5 6 11 6 11s6-6.5 6-11a6 6 0 0 0-6-6z' fill='%23fff'/%3E%3C/svg%3E">
+<title>Où sont les opportunités ? · Mauritanie</title>
+<link rel="stylesheet" href="starter/style.css">
 </head>
 <body>
-  <h1>Où sont les opportunités&#8239;?</h1>
-  <p>TP de cartographie et de data storytelling avec D3.js.</p>
-  <ul>
-    <li><a href="starter/partie1.html">Partie 1&nbsp;: la carte</a></li>
-    <li><a href="starter/partie2.html">Partie 2&nbsp;: le récit interactif</a></li>
-  </ul>
+  <nav class="nav" aria-label="Navigation principale">
+    <div class="nav-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0-6 6c0 4.5 6 12 6 12s6-7.5 6-12a6 6 0 0 0-6-6zm0 8.3a2.3 2.3 0 1 1 0-4.6 2.3 2.3 0 0 1 0 4.6z" fill="#fff"/></svg></span>
+        <span class="brand-text">Opportunités · Mauritanie</span>
+      </a>
+      <div class="nav-links">
+        <a href="index.html" aria-current="page">Accueil</a>
+        <a href="starter/partie1.html">Carte</a>
+        <a href="starter/partie2.html">Récit interactif</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="page">
+    <header class="hero">
+      <p class="kicker">TP cartographie &amp; data storytelling · D3.js</p>
+      <h1>Où sont les opportunités&#8239;? Emploi, éducation et inégalités géographiques en Mauritanie</h1>
+      <p class="lead">Une carte et un récit interactif construits à partir du recensement RGPH 2023 (ANSADE) et des limites administratives COD-AB, pour aider un organisme public de l'emploi à choisir où agir, sans surinterpréter les données.</p>
+      <div class="kpis">
+        <div class="kpi"><div class="kpi-label">Wilayas jointes</div><div class="kpi-value">15 / 15</div><div class="kpi-note">après table de correspondance</div></div>
+        <div class="kpi"><div class="kpi-label">Taux d'occupation 14-64 ans</div><div class="kpi-value">36,2&nbsp;%</div><div class="kpi-note">Mauritanie, 2023</div></div>
+        <div class="kpi"><div class="kpi-label">Maximum (Inchiri)</div><div class="kpi-value">56,9&nbsp;%</div><div class="kpi-note">20 603 personnes de 14-64 ans</div></div>
+        <div class="kpi"><div class="kpi-label">Emplois à Nouakchott</div><div class="kpi-value">32,2&nbsp;%</div><div class="kpi-note">du total national</div></div>
+      </div>
+    </header>
+
+    <div class="grid-cards" style="margin-top:28px">
+      <a class="card link-card" href="starter/partie1.html">
+        <span class="lc-num">Partie 1</span>
+        <span class="lc-titre">La carte des opportunités</span>
+        <p class="lc-texte">Jointures attributaire et spatiale validées, choix de l'indicateur, trois classifications comparées (Jenks, quantiles, intervalles égaux), carte publiable en projection Equal Earth.</p>
+        <span class="lc-cta">Ouvrir la carte →</span>
+      </a>
+      <a class="card link-card" href="starter/partie2.html">
+        <span class="lc-num">Partie 2</span>
+        <span class="lc-titre">Le récit interactif</span>
+        <p class="lc-texte">Carte et classement liés, infobulle, comparaison de deux wilayas, bascule taux / effectifs, filtre urbain / rural et un contre-exemple qui met la thèse à l'épreuve.</p>
+        <span class="lc-cta">Lire le récit →</span>
+      </a>
+      <a class="card link-card" href="rapport_22018.pdf">
+        <span class="lc-num">Rapport</span>
+        <span class="lc-titre">Méthode et résultats</span>
+        <p class="lc-texte">Thèse, jointures, classification, interprétation en six rubriques, réponses Q1 à Q20, recommandation et journal IA.</p>
+        <span class="lc-cta">Télécharger le PDF →</span>
+      </a>
+    </div>
+
+    <footer class="footer">
+      <p><b>Auteur</b>&nbsp;: Souleyman Baba (matricule 22018) · M2 Data Engineering &amp; Machine Learning, cours Data storytelling, 2026-2027.</p>
+      <p><b>Sources</b>&nbsp;: ANSADE (RGPH 2023), COD-AB v03 ANSADE / OCHA (CC BY-IGO), © contributeurs OpenStreetMap (ODbL). D3.js 7.9.0.</p>
+    </footer>
+  </main>
 </body>
 </html>

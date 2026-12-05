@@ -1,6 +1,6 @@
 # TP : Où sont les opportunités ?
 
-Nom : *(à compléter)* — Matricule : *(à compléter)*  
+Nom : **Souleyman Baba** — Matricule : **22018**  
 Date : 5 décembre 2026  
 Dépôt GitHub : *(à compléter : https://github.com/VOTRE-COMPTE/TP_SIG_D3)*  
 Site déployé (bonus E) : *(à compléter : https://VOTRE-COMPTE.github.io/TP_SIG_D3/)*
@@ -14,6 +14,8 @@ Site déployé (bonus E) : *(à compléter : https://VOTRE-COMPTE.github.io/TP_S
 ![Récit, téléphone (375 px)](captures/recit_telephone.png)
 ![Récit, bascule en effectifs](captures/recit_effectifs.png)
 ![Récit, filtre milieu rural (hachures et avertissement)](captures/recit_rural.png)
+![Récit, thème sombre automatique](captures/recit_sombre.png)
+![Page d'accueil](captures/accueil.png)
 
 ## Ce que je remarque dans les données
 
@@ -122,6 +124,18 @@ Interpréter (seuil du ministre) : un ministre choisirait des seuils qui mettent
 - **Pas d'échelle ni de flèche du nord** : carte d'un seul pays, nord en haut, et la projection Equal Earth fait varier l'échelle selon la latitude (une barre unique serait fausse).
 - **Source** complète : organisme, fichier, colonne, année, licence des limites, auteur.
 
+### Interface (design de l'application)
+
+Les trois pages (accueil, carte, récit) partagent une feuille de style unique, `starter/style.css`, sans aucune ressource externe (le TP doit fonctionner hors ligne) :
+- **barre de navigation** fixe (accueil · carte · récit), page courante signalée par `aria-current` ;
+- **cartes** (fond blanc, coins arrondis, ombre douce) pour chaque vue ; **indicateurs clés** nationaux en tête du récit (population, taux d'occupation, chômage, emplois), lus dans la ligne `Total` ;
+- **contrôles segmentés** (classification, taux / effectifs, axe du nuage) et liste déroulante stylée ;
+- **étapes numérotées** du récit (1 à 6) ; les six rubriques du contre-exemple en grille de cartes ;
+- **thème sombre automatique** (`prefers-color-scheme`), couleurs définies par variables CSS ; les palettes de données (YlGnBu, YlOrRd) ne changent pas, pour garder la même lecture ;
+- **responsive** : grille carte + barres sur deux colonnes au-delà de 900 px, une colonne en dessous ; tableaux défilants ; vérifié à 375 px ;
+- **accessibilité** : focus visible, formes atteignables au clavier, infobulle au focus, `prefers-reduced-motion` respecté ;
+- partie 1 : infobulle au survol, transitions de couleur entre classifications et tableau des seuils des trois méthodes, qui surligne la méthode affichée.
+
 ## Interprétation (Observation, Comparaison, Interprétation, Hypothèse, Preuve, Limite)
 
 - **Observation** : en 2023, le taux d'occupation des 14-64 ans est de 56,9 % en Inchiri, 47,5 % au Tiris Zemmour et 43,9 % à Dakhlet Nouadhibou.
@@ -228,6 +242,7 @@ Les données du recensement RGPH 2023 (ANSADE) font apparaître deux priorités 
 | 1.6 | Claude Code | Mise en page de la carte (carton Nouakchott, légende, source) | Carton, légende avec bornes réelles, étiquettes directes | Captures relues ; source et année visibles | Modifié : positions d'étiquettes qui se chevauchaient (Assaba, Hodh El Gharbi, Gorgol, Guidimagha) ; flèche du nord et barre d'échelle refusées (inutiles, et fausses en Equal Earth) |
 | 2.2-2.4 | Claude Code | Barres liées `.data(…, d => d.pcode).join()`, état partagé, infobulle, bascule taux / effectifs, filtre milieu | Code des trois vues et de l'état | Console sans erreur ; 15 barres ; test à 375 px ; trois clics successifs ne cassent rien (sélection limitée à 2) | Modifié : trait de référence national masqué en mode effectifs (un total n'est pas une référence) |
 | 2.5 | Claude Code | Nuage de points avec corrélation de Pearson | Nuage et calcul de r | r recalculé hors navigateur (−0,86 ; 0,12 ; 0,55) | Formulations causales (« les mines expliquent ») retirées du texte : remplacées par une hypothèse |
+| Design | Claude Code | Interface moderne et responsive (feuille de style commune, navigation, thème sombre) | `style.css`, nouvelle structure HTML | Captures à 1280 px, à 375 px et en thème sombre ; console sans erreur | Rejeté : police web externe (Google Fonts), car le TP doit marcher sans internet ; palettes de données inchangées en thème sombre |
 | Rapport | Claude Code | Rédaction des réponses Q1-Q20 et de la recommandation à partir des chiffres calculés | Structure et chiffres | Chaque chiffre relu dans `dataset.csv` ou dans la sortie console | À relire et reformuler par l'étudiant pour les phases « Sans IA » |
 
 Fonctions clés, en deux lignes :
