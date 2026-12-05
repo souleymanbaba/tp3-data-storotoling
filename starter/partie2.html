@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Partie 2 : Mon récit interactif</title>
+<style>
+  :root { --encre: #1d2433; --doux: #4b5363; --trait: #d5d9e0; --accent: #b4235a; }
+  * { box-sizing: border-box; }
+  body { font: 16px/1.55 system-ui, sans-serif; margin: 0 auto; max-width: 1180px; padding: 16px; color: var(--encre); background: #fff; }
+  h1 { font-size: 1.6rem; line-height: 1.25; margin: 0.2em 0 0.4em; }
+  h2 { font-size: 1.15rem; margin: 1.6em 0 0.4em; padding-top: 0.6em; border-top: 2px solid var(--encre); }
+  .etape { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); display: block; }
+  .chapeau { font-size: 1.05rem; color: #2b3242; max-width: 75ch; }
+  p { max-width: 80ch; }
+  #etat { background: #eef6f0; border: 1px solid #24563a; color: #24563a; padding: 8px 12px; border-radius: 6px; font-size: 14px; }
+  #erreur { display: none; background: #fff4ed; border: 2px solid #9a3412; padding: 12px; border-radius: 6px; }
+  svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .commandes { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-size: 14px; margin: 8px 0; padding: 8px 10px; background: #f4f5f8; border-radius: 6px; }
+  .commandes label { display: flex; gap: 6px; align-items: center; }
+  .commandes select, .commandes button { font: inherit; padding: 4px 8px; border: 1px solid #7b8494; border-radius: 4px; background: #fff; }
+  .commandes button { cursor: pointer; }
+  .commandes button[aria-pressed="true"] { background: var(--encre); color: #fff; border-color: var(--encre); }
+  .commandes button:disabled { opacity: .45; cursor: not-allowed; }
+  .vues { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  @media (min-width: 860px) { .vues { grid-template-columns: 1.15fr 1fr; } }
+  .titre-vue { font-weight: 700; font-size: 15px; margin: 4px 0 0; }
+  .sous-vue { font-size: 13px; color: var(--doux); margin: 0 0 4px; }
+  #avertissement { display: none; background: #fff8e6; border-left: 4px solid #b7791f; padding: 6px 10px; font-size: 14px; }
+  .wilaya, .barre, .bulle, .cercle { cursor: pointer; }
+  .wilaya { stroke: #fff; stroke-width: 0.8; }
+  .wilaya.survol, .barre.survol, .bulle.survol, .cercle.survol { stroke: var(--encre); stroke-width: 2.5; }
+  .wilaya.choisi, .barre.choisi, .bulle.choisi, .cercle.choisi { stroke: var(--accent); stroke-width: 3; }
+  .wilaya:focus, .barre:focus, .bulle:focus { outline: none; stroke: var(--accent); stroke-width: 3; stroke-dasharray: 4 2; }
+  .val { font-size: 11px; fill: var(--encre); }
+  .ref { stroke: var(--encre); stroke-dasharray: 4 3; }
+  .axe text { font-size: 11px; }
+  .legende text { font-size: 12px; }
+  .etiquette-bulle { font-size: 10.5px; fill: var(--encre); paint-order: stroke; stroke: #fff; stroke-width: 3px; pointer-events: none; }
+  #infobulle { position: absolute; pointer-events: none; opacity: 0; background: #fff; border: 1px solid #9aa0ab; padding: 6px 9px; border-radius: 4px; font-size: 13.5px; box-shadow: 0 2px 6px rgba(0,0,0,.12); max-width: 260px; }
+  table { border-collapse: collapse; font-size: 14px; width: 100%; max-width: 760px; }
+  th, td { border-bottom: 1px solid var(--trait); padding: 4px 8px; text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  thead th { background: #f4f5f8; }
+  .aide { font-size: 13px; color: var(--doux); }
+  .encadre { background: #f4f5f8; border-left: 4px solid var(--encre); padding: 8px 12px; max-width: 80ch; }
+  .encadre dt { font-weight: 700; } .encadre dd { margin: 0 0 6px 0; }
+  #source { font-size: 13px; color: var(--doux); border-top: 1px solid var(--trait); padding-top: 8px; margin-top: 2em; }
+  .table-scroll { overflow-x: auto; }
+  #vue-nuage { max-width: 820px; }
+</style>
+</head>
+<body>
+  <!-- Récit en 6 étapes : question, contexte, première observation, exploration, contre-exemple, conclusion. -->
+  <header>
+    <span class="etape">1. Question</span>
+    <h1>Où sont les opportunités d'emploi en Mauritanie&#8239;? Le nord minier en tête par habitant, Nouakchott en tête en nombre d'emplois</h1>
+    <p class="chapeau">Un organisme public de l'emploi veut savoir où concentrer ses efforts. La réponse dépend de ce qu'on mesure&nbsp;: la <b>chance d'avoir un emploi</b> (un taux) ou le <b>nombre de personnes concernées</b> (un effectif). Données&nbsp;: recensement RGPH 2023 (ANSADE), 15 wilayas.</p>
+  </header>
+  <p id="etat" role="status">Chargement…</p>
+  <div id="erreur" role="alert"></div>
+
+  <section>
+    <h2><span class="etape">2. Contexte</span>Un pays, plusieurs chiffres du chômage</h2>
+    <p>Au recensement 2023, <b id="ctx-occ"></b> des 14-64 ans déclarent un emploi et le chômage déclaré atteint <b id="ctx-chom"></b> des actifs. Ce chiffre n'est pas comparable aux 14,04&nbsp;% de l'enquête emploi ANSADE (T3 2026, normes du BIT)&nbsp;: autre méthode, autre date. Ici, toutes les wilayas sont comparées <em>entre elles</em>, avec la même source.</p>
+  </section>
+
+  <section>
+    <h2><span class="etape">3. Première observation</span>La chance d'avoir un emploi est la plus forte dans le nord minier</h2>
+    <p id="obs-texte"></p>
+    <div class="commandes" role="group" aria-label="Choix de la mesure">
+      <label>Indicateur
+        <select id="choix-indicateur">
+          <option value="occupation">Taux d'occupation (14-64 ans)</option>
+          <option value="chomage">Taux de chômage, ensemble</option>
+          <option value="chomage_urbain">Taux de chômage, milieu urbain</option>
+          <option value="chomage_rural">Taux de chômage, milieu rural</option>
+        </select>
+      </label>
+      <span role="group" aria-label="Taux ou effectifs">Afficher&nbsp;:
+        <button id="btn-taux" aria-pressed="true">Taux (%)</button>
+        <button id="btn-effectifs" aria-pressed="false">Effectifs (personnes)</button>
+      </span>
+      <span class="aide">Survolez ou touchez une wilaya&nbsp;; cliquez pour en comparer deux (Tab + Entrée au clavier).</span>
+    </div>
+    <p id="avertissement" role="status"></p>
+    <div class="vues">
+      <div>
+        <p class="titre-vue" id="titre-carte"></p>
+        <p class="sous-vue" id="sous-carte"></p>
+        <div id="vue-carte"></div>
+      </div>
+      <div>
+        <p class="titre-vue" id="titre-barres"></p>
+        <p class="sous-vue" id="sous-barres"></p>
+        <div id="vue-barres"></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="etape">4. Exploration</span>Comparer deux wilayas</h2>
+    <p id="comparaison-aide" class="aide">Cliquez sur deux wilayas (carte, barres ou nuage). Un troisième clic remplace la plus ancienne&nbsp;; recliquer une wilaya la retire.</p>
+    <div class="table-scroll"><table id="comparaison" aria-live="polite"></table></div>
+  </section>
+
+  <section>
+    <h2><span class="etape">5. Contre-exemple</span>« Plus d'emploi dans le nord »&nbsp;: pour qui&nbsp;?</h2>
+    <p>Si le nord offrait vraiment plus d'opportunités à tous, la chance d'emploi ne devrait pas dépendre de la composition de la population. Le nuage ci-dessous place chaque wilaya selon une caractéristique de sa population (axe horizontal) et l'indicateur choisi plus haut (axe vertical)&nbsp;; la surface du cercle est proportionnelle à la population de 14-64 ans.</p>
+    <div class="commandes" role="group" aria-label="Variable de l'axe horizontal">
+      Axe horizontal&nbsp;:
+      <button data-x="part_femmes" aria-pressed="true">Part des femmes</button>
+      <button data-x="part_universite" aria-pressed="false">Part de niveau université</button>
+      <button data-x="part_urbaine" aria-pressed="false">Part de population urbaine</button>
+    </div>
+    <p class="titre-vue" id="titre-nuage"></p>
+    <div id="vue-nuage"></div>
+    <div class="encadre" id="contre-texte"></div>
+  </section>
+
+  <section>
+    <h2><span class="etape">6. Conclusion</span>Deux priorités différentes, selon la question posée</h2>
+    <p id="conclusion"></p>
+  </section>
+
+  <p id="source">Source&nbsp;: ANSADE, RGPH 2023, « Indicateurs démographiques et socioéconomiques niveau Wilayas » (<code>data/dataset.csv</code>)&nbsp;; limites COD-AB v03, ANSADE / OCHA (CC BY-IGO). Projection Equal Earth (aires égales). Valeurs nationales&nbsp;: ligne « Total » du fichier (pas une moyenne des 15 wilayas). Réalisation&nbsp;: <span id="auteur"></span>, 2026.</p>
+
+  <div id="infobulle" role="tooltip"></div>
+
+  <script>
+    if (location.protocol === "file:") {
+      const e = document.getElementById("etat");
+      e.style.cssText = "background:#fff4ed;border-color:#9a3412;color:#9a3412";
+      e.innerHTML = "<b>Ouvrez cette page avec un serveur local</b> (Live Server, ou <code>python -m http.server 8000</code> à la racine du TP), puis http://localhost:8000/starter/partie" + location.pathname.slice(-6, -5) + ".html. En double-cliquant, le navigateur bloque la lecture des données.";
+    }
+  </script>
+  <script src="../lib/d3.v7.9.0.min.js"></script>
+  <script src="../lib/jenks.js"></script>
+  <script src="../lib/geo_utils.js"></script>
+  <script type="module" src="partie2.js"></script>
+</body>
+</html>

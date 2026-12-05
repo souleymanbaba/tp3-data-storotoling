@@ -1,0 +1,798 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Où sont les opportunités ? Visualisation de référence</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="Visualisation de référence du TP Cartographie et D3.js : emploi et éducation par wilaya en Mauritanie, recensement 2023.">
+<style>
+  :root {
+    --encre: #1d2433; --gris: #5b6372; --gris-clair: #d9dce2; --fond: #fbfaf7; --carte: #ffffff;
+    --accent: #8a4f8c; --alerte: #9a3412; --alerte-fond: #fff4ed; --info-fond: #f2eef6;
+    --absent: #b7bcc6;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--encre); background: var(--fond); }
+  main { max-width: 1180px; margin: 0 auto; padding: 0 16px 48px; }
+  header.titre { padding: 28px 0 8px; }
+  h1 { font-size: clamp(1.5rem, 3.2vw, 2.2rem); line-height: 1.2; margin: 0 0 6px; }
+  h2 { font-size: 1.25rem; margin: 32px 0 6px; }
+  h2 .num { color: var(--accent); margin-right: 6px; }
+  p { margin: 6px 0 10px; max-width: 72ch; }
+  .chapeau { color: var(--gris); font-size: 1.05rem; }
+  .encadre { background: var(--info-fond); border-left: 4px solid var(--accent); padding: 10px 14px; margin: 12px 0; border-radius: 4px; max-width: 80ch; }
+  .encadre.alerte { background: var(--alerte-fond); border-left-color: var(--alerte); }
+  .encadre h3 { margin: 0 0 4px; font-size: 1rem; }
+  .encadre ul { margin: 4px 0; padding-left: 20px; }
+  #erreur { display: none; background: var(--alerte-fond); border: 2px solid var(--alerte); padding: 16px; border-radius: 6px; margin: 16px 0; }
+  #erreur code { background: #fff; padding: 1px 4px; border-radius: 3px; }
+  .commandes { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: flex-end; margin: 12px 0; padding: 10px 12px; background: var(--carte); border: 1px solid var(--gris-clair); border-radius: 6px; }
+  .commandes label { font-size: .85rem; color: var(--gris); display: flex; flex-direction: column; gap: 3px; }
+  .commandes select, .commandes button { font: inherit; font-size: .95rem; padding: 5px 8px; border: 1px solid #b9bec8; border-radius: 4px; background: #fff; color: var(--encre); }
+  .commandes button { cursor: pointer; }
+  .commandes button[aria-pressed="true"] { background: var(--encre); color: #fff; border-color: var(--encre); }
+  .bascule { display: inline-flex; }
+  .bascule button { border-radius: 0; }
+  .bascule button:first-child { border-radius: 4px 0 0 4px; }
+  .bascule button:last-child { border-radius: 0 4px 4px 0; margin-left: -1px; }
+  .grille { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px; }
+  @media (max-width: 820px) { .grille { grid-template-columns: 1fr; } }
+  .panneau { background: var(--carte); border: 1px solid var(--gris-clair); border-radius: 6px; padding: 10px 12px; min-width: 0; }
+  .panneau h3 { margin: 0 0 2px; font-size: 1rem; }
+  .panneau .sous-titre { margin: 0 0 6px; font-size: .85rem; color: var(--gris); }
+  svg { display: block; width: 100%; height: auto; }
+  svg text { font-family: inherit; fill: var(--encre); }
+  .wilaya { stroke: #fff; stroke-width: .8; cursor: pointer; }
+  .wilaya:focus { outline: none; stroke: var(--encre); stroke-width: 2.5; }
+  .wilaya.selA, .barre.selA rect.fond-sel { stroke: var(--encre); stroke-width: 2.5; }
+  .wilaya.selB { stroke: var(--encre); stroke-width: 2.5; stroke-dasharray: 5 3; }
+  .wilaya.atypique, .barre.atypique rect.valeur { stroke: var(--alerte); stroke-width: 3; }
+  .cercle { fill-opacity: .72; stroke: #fff; stroke-width: 1; pointer-events: none; }
+  .axe text { font-size: 11px; fill: var(--gris); }
+  .axe path, .axe line { stroke: #c4c8d0; }
+  .barre { cursor: pointer; }
+  .barre text { font-size: 13px; }
+  .barre:focus { outline: 2px solid var(--encre); outline-offset: 1px; }
+  .ligne-ref { stroke: var(--encre); stroke-dasharray: 4 3; stroke-width: 1.2; }
+  #legende-carte { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .82rem; margin-top: 4px; align-items: center; }
+  #legende-carte .titre-leg { flex-basis: 100%; color: var(--gris); }
+  #legende-carte .cle { display: inline-flex; align-items: center; gap: 5px; }
+  #legende-carte .pastille { width: 16px; height: 12px; border: 1px solid #c4c8d0; display: inline-block; }
+  #legende-carte .pastille.hachures { background: repeating-linear-gradient(45deg, #eceef1 0 3px, #9aa0ab 3px 5px); }
+  #legende-carte svg { width: auto; display: inline-block; }
+  .point { cursor: pointer; stroke: #fff; stroke-width: 1; }
+  .point.estompe, .barre.estompe, .wilaya.estompe { opacity: .3; }
+  #infobulle { position: absolute; pointer-events: none; background: #fff; border: 1px solid #9aa0ab; border-radius: 4px; padding: 8px 10px; font-size: .85rem; line-height: 1.4; box-shadow: 0 2px 8px rgba(0,0,0,.15); max-width: 280px; opacity: 0; transition: opacity .12s; z-index: 10; }
+  #infobulle b { font-size: .95rem; }
+  #infobulle .petit { color: var(--alerte); }
+  .source { font-size: .78rem; color: var(--gris); margin-top: 6px; }
+  #comparaison table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+  #comparaison th, #comparaison td { border-bottom: 1px solid var(--gris-clair); padding: 4px 6px; text-align: right; }
+  #comparaison th:first-child, #comparaison td:first-child { text-align: left; }
+  #avertissement { display: none; }
+  .badge { display: inline-block; font-size: .72rem; font-weight: 600; padding: 1px 6px; border-radius: 10px; margin-left: 6px; vertical-align: middle; }
+  .badge.reproduire { background: #e3f0e8; color: #24563a; }
+  .badge.adapter { background: #fdf1d6; color: #7a5200; }
+  .badge.construire { background: #e8e3f3; color: #4b2f73; }
+  details { margin: 10px 0; }
+  details summary { cursor: pointer; font-weight: 600; }
+  footer { margin-top: 36px; font-size: .82rem; color: var(--gris); border-top: 1px solid var(--gris-clair); padding-top: 12px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
+</head>
+<body>
+<main>
+  <header class="titre">
+    <h1>Où sont les opportunités&#8239;? Emploi et éducation dans les 15&nbsp;wilayas de Mauritanie</h1>
+    <p class="chapeau">Visualisation de référence du TP «&nbsp;Cartographie, visualisation géospatiale et data storytelling avec D3.js&nbsp;». Données&nbsp;: recensement général de la population 2023 (ANSADE).</p>
+  </header>
+
+  <div id="erreur" role="alert"></div>
+
+  <details open>
+    <summary>Mode d'emploi</summary>
+    <ul>
+      <li><b>Survolez</b> une wilaya (carte, barres ou nuage de points) pour lire ses valeurs. Au clavier&nbsp;: touche Tab pour passer d'une wilaya à l'autre.</li>
+      <li><b>Cliquez</b> sur une wilaya pour la sélectionner (A), puis sur une deuxième pour la comparer (B). Un troisième clic recommence. Touche Entrée au clavier.</li>
+      <li><b>Taux ou effectifs</b>&nbsp;: passez d'un pourcentage à un nombre de personnes. La carte passe alors des aplats aux cercles proportionnels.</li>
+      <li><b>Milieu</b>&nbsp;: filtrez le taux de chômage sur le milieu urbain ou rural. Un avertissement s'affiche quand la population concernée est petite ou absente.</li>
+      <li><b>Trier</b> les barres et <b>repérer les valeurs atypiques</b> (règle de l'écart interquartile).</li>
+    </ul>
+  </details>
+
+  <section aria-labelledby="s1">
+    <h2 id="s1"><span class="num">1.</span>La question</h2>
+    <p>Un organisme public d'emploi et de formation veut savoir <b>où concentrer ses efforts</b>. Une question simple en apparence&nbsp;: où sont les opportunités d'emploi pour les 14–64&nbsp;ans&nbsp;?</p>
+  </section>
+
+  <section aria-labelledby="s2">
+    <h2 id="s2"><span class="num">2.</span>Le contexte</h2>
+    <p id="texte-contexte">Chargement des données…</p>
+    <div class="encadre">
+      <h3>Trois taux à ne pas confondre</h3>
+      <ul>
+        <li><b>Taux d'activité</b>&nbsp;: actifs (en emploi ou chômeurs) ÷ population de 14 à 64&nbsp;ans.</li>
+        <li><b>Taux d'occupation</b>&nbsp;: personnes en emploi ÷ population de 14 à 64&nbsp;ans.</li>
+        <li><b>Taux de chômage</b>&nbsp;: chômeurs ÷ actifs. Son dénominateur n'est pas la population, mais les seuls actifs.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section aria-labelledby="s3">
+    <h2 id="s3"><span class="num">3.</span>Première observation</h2>
+    <p id="texte-observation"></p>
+  </section>
+
+  <section aria-labelledby="s4">
+    <h2 id="s4"><span class="num">4.</span>Explorer <span class="badge adapter" title="À adapter dans votre propre visualisation">à adapter</span></h2>
+    <div class="commandes" role="group" aria-label="Réglages de la visualisation">
+      <label>Indicateur
+        <select id="choix-indicateur">
+          <option value="chomage">Chômage</option>
+          <option value="occupation">Emploi (occupation)</option>
+          <option value="activite">Activité</option>
+        </select>
+      </label>
+      <label>Mesure
+        <span class="bascule" role="group" aria-label="Taux ou effectifs">
+          <button type="button" id="btn-taux" aria-pressed="true">Taux (%)</button>
+          <button type="button" id="btn-effectif" aria-pressed="false">Effectifs</button>
+        </span>
+      </label>
+      <label>Milieu (chômage)
+        <select id="choix-milieu">
+          <option value="ensemble">Ensemble</option>
+          <option value="urbain">Urbain</option>
+          <option value="rural">Rural</option>
+        </select>
+      </label>
+      <label>Trier les barres par
+        <select id="choix-tri">
+          <option value="valeur">Valeur</option>
+          <option value="population">Population de 14–64 ans</option>
+          <option value="nom">Nom</option>
+        </select>
+      </label>
+      <label>&nbsp;
+        <button type="button" id="btn-atypiques" aria-pressed="false">Repérer les valeurs atypiques</button>
+      </label>
+      <label>&nbsp;
+        <button type="button" id="btn-effacer">Effacer la sélection</button>
+      </label>
+    </div>
+    <div id="avertissement" class="encadre alerte" role="status" aria-live="polite"></div>
+    <div class="grille">
+      <div class="panneau">
+        <h3 id="titre-carte"></h3>
+        <p class="sous-titre" id="sous-titre-carte"></p>
+        <div id="carte"></div>
+        <div id="legende-carte" aria-label="Légende de la carte"></div>
+        <p class="source">Limites&nbsp;: ANSADE / OCHA, COD-AB v03 (2024), simplifiées. Projection à aires égales (Equal Earth). Carton&nbsp;: les trois wilayas de Nouakchott, agrandies.</p>
+      </div>
+      <div class="panneau">
+        <h3 id="titre-barres"></h3>
+        <p class="sous-titre" id="sous-titre-barres"></p>
+        <div id="barres"></div>
+        <p class="source">Source&nbsp;: ANSADE, RGPH 2023, indicateurs par wilaya.</p>
+      </div>
+    </div>
+    <div class="panneau" id="comparaison" style="margin-top:16px" aria-live="polite">
+      <h3>Comparer deux wilayas</h3>
+      <p class="sous-titre">Cliquez sur deux wilayas. Les taux sont accompagnés de leur population&nbsp;: un pourcentage seul ne dit pas combien de personnes il représente.</p>
+      <div id="table-comparaison"><p>Aucune wilaya sélectionnée.</p></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s5">
+    <h2 id="s5"><span class="num">5.</span>Comparer, et chercher le contre-exemple <span class="badge construire" title="À construire vous-même">à construire</span></h2>
+    <p id="texte-contre-exemple"></p>
+    <div class="grille">
+      <div class="panneau">
+        <h3 id="titre-nuage"></h3>
+        <p class="sous-titre" id="sous-titre-nuage"></p>
+        <div class="commandes" style="margin:4px 0 8px">
+          <label>Axe horizontal
+            <select id="choix-x">
+              <option value="part_universite_10_plus">Niveau université (10 ans et +)</option>
+              <option value="taux_analphabetisme_15_plus">Analphabétisme (15 ans et +)</option>
+              <option value="part_aucun_niveau_10_plus">Aucun niveau d'études (10 ans et +)</option>
+            </select>
+          </label>
+        </div>
+        <div id="nuage"></div>
+        <p class="source">Aire des cercles proportionnelle à la population de 14–64&nbsp;ans. Source&nbsp;: ANSADE, RGPH 2023.</p>
+      </div>
+      <div class="panneau">
+        <h3>Ce que ce nuage dit, et ce qu'il ne dit pas</h3>
+        <p id="texte-correlation"></p>
+        <div class="encadre alerte">
+          <h3>Corrélation n'est pas causalité</h3>
+          <p>15&nbsp;points, un par wilaya. Une relation entre deux moyennes régionales ne dit rien des individus (erreur écologique)&nbsp;: les diplômés d'une wilaya ne sont pas forcément ses chômeurs. Et un troisième facteur, comme la ville, peut agir sur les deux à la fois.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s6">
+    <h2 id="s6"><span class="num">6.</span>Conclusion, preuves à l'appui</h2>
+    <div id="texte-conclusion"></div>
+    <div class="encadre">
+      <h3>Limites</h3>
+      <ul>
+        <li>Une seule date (recensement 2023)&nbsp;: aucune tendance ne peut être tirée de ces cartes.</li>
+        <li>Chômage et activité sont <b>déclarés</b> lors du recensement. L'enquête trimestrielle de l'ANSADE (normes du BIT) donne un chômage national différent&nbsp;: les définitions et les méthodes ne sont pas les mêmes.</li>
+        <li>Les effectifs du fichier ne sont pas des nombres entiers (méthode de calcul non documentée dans le fichier).</li>
+        <li>Une wilaya est une moyenne&nbsp;: les écarts à l'intérieur d'une wilaya (ville et campagne, quartiers) disparaissent.</li>
+      </ul>
+    </div>
+  </section>
+
+  <details>
+    <summary>Notes de méthode (jointure, classes, choix)</summary>
+    <div id="notes-methode"></div>
+  </details>
+
+  <details>
+    <summary>Pour les étudiants&nbsp;: que reproduire, adapter, construire&nbsp;?</summary>
+    <ul>
+      <li><span class="badge reproduire">à reproduire</span> Chargement des données avec gestion d'erreur, jointure vérifiée, projection à aires égales, <code>.join()</code> avec une clé, échelles, axes, légende, infobulle.</li>
+      <li><span class="badge adapter">à adapter</span> Le choix des indicateurs, le nombre et la méthode des classes, les palettes, le seuil de «&nbsp;petite population&nbsp;», la règle des valeurs atypiques&nbsp;: justifiez vos propres choix.</li>
+      <li><span class="badge construire">à construire</span> Votre propre contre-exemple, votre propre titre et votre conclusion. Ne recopiez pas ceux de cette page.</li>
+    </ul>
+  </details>
+
+  <footer>
+    <p><b>Sources.</b> Données&nbsp;: ANSADE, Recensement général de la population et de l'habitat 2023, fichier «&nbsp;Indicateurs démographiques et socioéconomiques niveau Wilayas&nbsp;» (août 2024). Limites&nbsp;: ANSADE / OCHA, COD-AB Mauritanie v03 (HDX, CC&nbsp;BY-IGO). Bibliothèque&nbsp;: D3.js 7.9.0.</p>
+    <p>Visualisation de référence du TP, à lancer avec un serveur local (voir le README). Toutes les valeurs affichées sont lues dans <code>data/dataset.csv</code>&nbsp;; aucune n'est saisie à la main dans cette page.</p>
+  </footer>
+</main>
+<div id="infobulle" role="tooltip"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" integrity="sha384-CjloA8y00+1SDAUkjs099PVfnY2KmDC2BZnws9kh8D/lX1s46w6EPhpXdqMfjK6i" crossorigin="anonymous"></script>
+<script>
+  // Repli : si le CDN est inaccessible (pas d'internet), on charge la copie locale fournie dans lib/.
+  if (!window.d3) document.write('<script src="lib/d3.v7.9.0.min.js"><\/script>');
+</script>
+<script>
+"use strict";
+(function () {
+  const erreur = document.getElementById("erreur");
+  function afficherErreur(html) {
+    erreur.innerHTML = html;
+    erreur.style.display = "block";
+  }
+  if (!window.d3) {
+    afficherErreur("<b>D3.js n'a pas pu être chargé</b>, ni depuis le CDN, ni depuis <code>lib/d3.v7.9.0.min.js</code>. Vérifiez votre connexion ou la présence du dossier <code>lib/</code>.");
+    return;
+  }
+  if (location.protocol === "file:") {
+    afficherErreur("<b>Cette page doit être ouverte avec un serveur local.</b> Ouverte en double-cliquant (adresse <code>file://</code>), le navigateur bloque la lecture des fichiers de <code>data/</code>.<br>Dans un terminal, placez-vous dans le dossier du TP et lancez <code>python -m http.server 8000</code> (Windows&nbsp;: <code>py -m http.server 8000</code>), puis ouvrez <code>http://localhost:8000/part2_visualisation.html</code>. Ou utilisez Live Server dans VS Code.");
+    return;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Formats français : virgule décimale, espace fine insécable pour les milliers et avant %.
+  // ---------------------------------------------------------------------------
+  const fr = d3.formatLocale({decimal: ",", thousands: " ", grouping: [3], currency: ["", " €"], percent: " %", minus: "−"});
+  const fEntier = fr.format(",.0f");
+  const fPct = v => fr.format(".1f")(v) + " %";
+  const fNombre = fr.format(",.1f");
+
+  // ---------------------------------------------------------------------------
+  // Utilitaires géographiques et Jenks : copies de lib/geo_utils.js et lib/jenks.js
+  // (testées par tools/test_libs.js et tools/test_jenks.py), recopiées ici pour que la page tienne en un seul fichier.
+  // ---------------------------------------------------------------------------
+  function rembobinerPourD3(fc) {
+    const inv = g => g.type === "Polygon" ? {type: "Polygon", coordinates: g.coordinates.map(a => a.slice().reverse())}
+      : g.type === "MultiPolygon" ? {type: "MultiPolygon", coordinates: g.coordinates.map(p => p.map(a => a.slice().reverse()))} : g;
+    return {...fc, features: fc.features.map(f => ({...f, geometry: inv(f.geometry)}))};
+  }
+  function classesJenks(valeurs, k) {
+    const x = valeurs.filter(v => v !== null && v !== undefined && !Number.isNaN(v)).map(Number).sort((a, b) => a - b);
+    const n = x.length;
+    if (k < 1 || k > n) throw new Error("jenks : il faut 1 ≤ k ≤ nombre de valeurs (" + n + ")");
+    const s1 = [0], s2 = [0];
+    for (let i = 0; i < n; i++) { s1.push(s1[i] + x[i]); s2.push(s2[i] + x[i] * x[i]); }
+    const cout = (i, j) => { const m = j - i, s = s1[j] - s1[i]; return (s2[j] - s2[i]) - s * s / m; };
+    const meilleur = Array.from({length: k + 1}, () => new Array(n + 1).fill(Infinity));
+    const debut = Array.from({length: k + 1}, () => new Array(n + 1).fill(0));
+    meilleur[0][0] = 0;
+    for (let c = 1; c <= k; c++) for (let j = c; j <= n; j++) for (let i = c - 1; i < j; i++) {
+      const v = meilleur[c - 1][i] + cout(i, j);
+      if (v < meilleur[c][j]) { meilleur[c][j] = v; debut[c][j] = i; }
+    }
+    const classes = []; let j = n;
+    for (let c = k; c >= 1; c--) { const i = debut[c][j]; classes.unshift(x.slice(i, j)); j = i; }
+    return classes;
+  }
+  const seuilsJenks = (valeurs, k) => classesJenks(valeurs, k).slice(1).map(c => c[0]);
+
+  // ---------------------------------------------------------------------------
+  // Jointure : noms du recensement → noms des limites COD-AB.
+  // Table établie en comparant les deux fichiers (tools/audit_join.py) ; chaque conversion est explicite.
+  // ---------------------------------------------------------------------------
+  const CORRESPONDANCE = {
+    "Guidimakha": "Guidimagha",
+    "Nouakchott-Nord": "Nouakchott Nord",
+    "Nouakchott-Ouest": "Nouakchott Ouest",
+    "Nouakchott-Sud": "Nouakchott Sud"
+  };
+  const LIGNE_NATIONALE = "Total";
+
+  // Indicateurs : un taux et l'effectif correspondant (même numérateur).
+  const INDICATEURS = {
+    chomage: {
+      nom: "chômage", titreTaux: "Taux de chômage", taux: d => d.taux_chomage_14_64, effectif: d => d.actifs_14_64 - d.occupes_14_64,
+      uniteTaux: "% des actifs de 14–64 ans", uniteEffectif: "chômeurs de 14–64 ans",
+      schema: d3.schemeOranges, sens: "plus foncé = plus de chômage"
+    },
+    occupation: {
+      nom: "emploi (taux d'occupation)", titreTaux: "Taux d'occupation", taux: d => d.taux_occupation_14_64, effectif: d => d.occupes_14_64,
+      uniteTaux: "% des 14–64 ans ayant un emploi", uniteEffectif: "personnes de 14–64 ans en emploi",
+      schema: d3.schemeBlues, sens: "plus foncé = plus de personnes en emploi"
+    },
+    activite: {
+      nom: "activité", titreTaux: "Taux d'activité", taux: d => d.taux_activite_14_64, effectif: d => d.actifs_14_64,
+      uniteTaux: "% des 14–64 ans actifs (en emploi ou chômeurs)", uniteEffectif: "actifs de 14–64 ans",
+      schema: d3.schemePurples, sens: "plus foncé = plus d'actifs"
+    }
+  };
+  const K_CLASSES = 5;              // à adapter : nombre de classes
+  const SEUIL_PETITE_POP = 20000;   // à adapter : en dessous, on avertit le lecteur (choix éditorial, pas une règle statistique)
+
+  const etat = {indicateur: "chomage", mesure: "taux", milieu: "ensemble", tri: "valeur", atypiques: false, selection: [], x: "part_universite_10_plus"};
+
+  Promise.all([
+    d3.csv("data/dataset.csv", d3.autoType),
+    d3.json("data/geographic_data.geojson")
+  ]).then(([lignes, geo]) => demarrer(lignes, geo)).catch(err => {
+    console.error(err);
+    afficherErreur("<b>Les données n'ont pas pu être chargées.</b> Vérifiez que <code>data/dataset.csv</code> et <code>data/geographic_data.geojson</code> existent à côté de cette page, et que la page est servie par un serveur local (<code>python -m http.server 8000</code>).<br>Détail technique&nbsp;: <code>" + String(err.message || err).replace(/</g, "&lt;") + "</code>");
+  });
+
+  function demarrer(lignes, geoBrut) {
+    // --- 1. Jointure vérifiée -----------------------------------------------------------
+    const national = lignes.find(d => d.wilaya === LIGNE_NATIONALE);
+    const parNom = new Map(lignes.filter(d => d.wilaya !== LIGNE_NATIONALE).map(d => [CORRESPONDANCE[d.wilaya] || d.wilaya, d]));
+    const geo = rembobinerPourD3(geoBrut);
+    const nonJointes = geo.features.filter(f => !parNom.has(f.properties.adm1_name)).map(f => f.properties.adm1_name);
+    if (nonJointes.length || parNom.size !== geo.features.length) {
+      afficherErreur("<b>Jointure incomplète</b>&nbsp;: " + nonJointes.join(", ") + ". La carte ne serait pas fiable&nbsp;; vérifiez la table de correspondance.");
+      return;
+    }
+    const wilayas = geo.features.map(f => Object.assign({}, parNom.get(f.properties.adm1_name), {
+      pcode: f.properties.adm1_pcode, nom: f.properties.adm1_name, km2: f.properties.area_sqkm, feature: f
+    }));
+    const estNkc = d => d.nom.startsWith("Nouakchott");
+
+    ecrireTextes(wilayas, national);
+    ecrireNotes(wilayas, lignes);
+
+    // --- 2. Carte ---------------------------------------------------------------------
+    const W = 560, H = 600;
+    const svgCarte = d3.select("#carte").append("svg").attr("viewBox", [0, 0, W, H]).attr("role", "img")
+      .attr("aria-labelledby", "titre-carte sous-titre-carte");
+    const defs = svgCarte.append("defs");
+    defs.append("pattern").attr("id", "hachures").attr("patternUnits", "userSpaceOnUse").attr("width", 6).attr("height", 6)
+      .attr("patternTransform", "rotate(45)")
+      .call(p => { p.append("rect").attr("width", 6).attr("height", 6).attr("fill", "#eceef1"); p.append("line").attr("y2", 6).attr("stroke", "#9aa0ab").attr("stroke-width", 2); });
+    const projection = d3.geoEqualEarth().fitExtent([[150, 10], [W - 10, H - 10]], geo);
+    const chemin = d3.geoPath(projection);
+    const gCarte = svgCarte.append("g");
+    // Carton de Nouakchott, en bas à gauche
+    const cx0 = 4, cy0 = H - 250, cw = 150, ch = 200;
+    const nkc = {type: "FeatureCollection", features: geo.features.filter(f => f.properties.adm1_name.startsWith("Nouakchott"))};
+    const projCarton = d3.geoEqualEarth().fitExtent([[cx0 + 8, cy0 + 20], [cx0 + cw - 8, cy0 + ch - 8]], nkc);
+    const cheminCarton = d3.geoPath(projCarton);
+    const gCarton = svgCarte.append("g").attr("class", "carton");
+    gCarton.append("rect").attr("x", cx0).attr("y", cy0).attr("width", cw).attr("height", ch).attr("fill", "#fff").attr("stroke", "#9aa0ab");
+    gCarton.append("text").attr("x", cx0 + 6).attr("y", cy0 + 16).attr("font-size", 15).attr("fill", "#5b6372").text("Nouakchott (agrandi)");
+    const [px, py] = projection(d3.geoCentroid(nkc));
+    svgCarte.append("rect").attr("x", px - 7).attr("y", py - 7).attr("width", 14).attr("height", 14).attr("fill", "none").attr("stroke", "#5b6372");
+    svgCarte.append("line").attr("x1", px - 7).attr("y1", py + 7).attr("x2", cx0 + cw).attr("y2", cy0).attr("stroke", "#9aa0ab").attr("stroke-dasharray", "2 2");
+    const gCercles = svgCarte.append("g");
+    const gCerclesCarton = svgCarte.append("g");
+
+    const formes = gCarte.selectAll("path").data(wilayas, d => d.pcode).join("path")
+      .attr("class", "wilaya").attr("d", d => chemin(d.feature));
+    const formesCarton = gCarton.selectAll("path.wilaya").data(wilayas.filter(estNkc), d => d.pcode).join("path")
+      .attr("class", "wilaya").attr("d", d => cheminCarton(d.feature));
+    [formes, formesCarton].forEach(sel => sel.attr("tabindex", 0).attr("role", "button"));
+
+    // --- 3. Barres --------------------------------------------------------------------
+    // Largeur du dessin = largeur réelle du conteneur : le texte garde sa taille sur téléphone.
+    const BW = Math.max(340, Math.round(document.querySelector("#barres").clientWidth)), BH = 500,
+      marge = {haut: 22, droite: 96, bas: 30, gauche: 132};
+    const svgBarres = d3.select("#barres").append("svg").attr("viewBox", [0, 0, BW, BH]).attr("role", "img")
+      .attr("aria-labelledby", "titre-barres sous-titre-barres");
+    const zoneB = svgBarres.append("g").attr("transform", `translate(${marge.gauche},${marge.haut})`);
+    const largeurB = BW - marge.gauche - marge.droite, hauteurB = BH - marge.haut - marge.bas;
+    const xB = d3.scaleLinear().range([0, largeurB]);
+    const yB = d3.scaleBand().range([0, hauteurB]).padding(0.18);
+    const axeB = zoneB.append("g").attr("class", "axe").attr("transform", `translate(0,${hauteurB})`);
+    const refB = zoneB.append("g");
+
+    // --- 4. Nuage de points -----------------------------------------------------------
+    const NW = Math.max(340, Math.round(document.querySelector("#nuage").clientWidth)), NH = 400,
+      mN = {haut: 20, droite: 16, bas: 48, gauche: 44};
+    const svgNuage = d3.select("#nuage").append("svg").attr("viewBox", [0, 0, NW, NH]).attr("role", "img")
+      .attr("aria-labelledby", "titre-nuage sous-titre-nuage");
+    const zoneN = svgNuage.append("g").attr("transform", `translate(${mN.gauche},${mN.haut})`);
+    const lN = NW - mN.gauche - mN.droite, hN = NH - mN.haut - mN.bas;
+    const xN = d3.scaleLinear().range([0, lN]), yN = d3.scaleLinear().range([hN, 0]);
+    const rN = d3.scaleSqrt().domain([0, d3.max(wilayas, d => d.pop_14_64)]).range([0, 22]);
+    const axeXN = zoneN.append("g").attr("class", "axe").attr("transform", `translate(0,${hN})`);
+    const axeYN = zoneN.append("g").attr("class", "axe");
+    const titreXN = zoneN.append("text").attr("x", lN).attr("y", hN + 38).attr("text-anchor", "end").attr("font-size", 12);
+    const titreYN = zoneN.append("text").attr("x", 0).attr("y", -4).attr("font-size", 12);
+
+    // --- 5. Infobulle et sélection (partagées par les trois vues) -----------------------
+    const bulle = d3.select("#infobulle");
+    function valeurCourante(d) {
+      const ind = INDICATEURS[etat.indicateur];
+      if (etat.mesure === "effectif") return ind.effectif(d);
+      if (etat.indicateur === "chomage" && etat.milieu === "urbain") return d.taux_chomage_14_64_urbain;
+      if (etat.indicateur === "chomage" && etat.milieu === "rural") return d.taux_chomage_14_64_rural;
+      return ind.taux(d);
+    }
+    function popDeReference(d) {
+      if (etat.indicateur === "chomage" && etat.milieu === "urbain") return d.population_urbaine;
+      if (etat.indicateur === "chomage" && etat.milieu === "rural") return d.population_rurale;
+      return d.pop_14_64;
+    }
+    const estPetite = d => { const p = popDeReference(d); return p !== null && p < SEUIL_PETITE_POP; };
+    const libelleValeur = d => {
+      const v = valeurCourante(d);
+      if (v === null || v === undefined) return "donnée absente";
+      return etat.mesure === "effectif" ? fEntier(v) : fPct(v);
+    };
+    function montrer(event, d) {
+      const v = valeurCourante(d);
+      const milieu = etat.milieu === "ensemble" || etat.indicateur !== "chomage" ? "" : " (" + etat.milieu + ")";
+      const lignesBulle = [
+        `<b>${d.nom}</b>`,
+        `${INDICATEURS[etat.indicateur].nom}${milieu}&nbsp;: <b>${libelleValeur(d)}</b>`,
+        `Taux de chômage&nbsp;: ${fPct(d.taux_chomage_14_64)} · d'occupation&nbsp;: ${fPct(d.taux_occupation_14_64)}`,
+        `Population de 14–64&nbsp;ans&nbsp;: ${fEntier(d.pop_14_64)}`
+      ];
+      if (etat.milieu !== "ensemble" && etat.indicateur === "chomage") {
+        const p = popDeReference(d);
+        lignesBulle.push(p === null ? `<span class="petit">Pas de population ${etat.milieu === "rural" ? "rurale" : "urbaine"} dans le fichier&nbsp;: absent, pas zéro.</span>` : `Population ${etat.milieu === "rural" ? "rurale" : "urbaine"} totale&nbsp;: ${fEntier(p)}`);
+      }
+      if (estPetite(d) && v !== null) lignesBulle.push(`<span class="petit">⚠ Petite population&nbsp;: taux fragile, à lire avec prudence.</span>`);
+      bulle.html(lignesBulle.join("<br>")).style("opacity", 1);
+      placer(event);
+    }
+    function placer(event) {
+      let x, y;
+      if (event && event.pageX !== undefined && event.type.startsWith("pointer")) { x = event.pageX; y = event.pageY; }
+      else { const r = event.target.getBoundingClientRect(); x = r.right + window.scrollX; y = r.top + window.scrollY; }
+      const bw = bulle.node().offsetWidth;
+      const gauche = Math.min(x + 14, window.scrollX + document.documentElement.clientWidth - bw - 8);
+      bulle.style("left", Math.max(8, gauche) + "px").style("top", (y + 14) + "px");
+    }
+    const cacher = () => bulle.style("opacity", 0);
+    function choisir(d) {
+      const i = etat.selection.indexOf(d.pcode);
+      if (i >= 0) etat.selection.splice(i, 1);
+      else if (etat.selection.length < 2) etat.selection.push(d.pcode);
+      else etat.selection = [d.pcode];
+      majSelection();
+    }
+    function brancher(sel) {
+      sel.on("pointerenter pointermove", montrer).on("pointerleave", cacher)
+        .on("focus", montrer).on("blur", cacher)
+        .on("click", (e, d) => choisir(d))
+        .on("keydown", (e, d) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choisir(d); } });
+    }
+    brancher(formes); brancher(formesCarton);
+
+    // --- 6. Mise à jour générale ---------------------------------------------------------
+    function maj() {
+      const ind = INDICATEURS[etat.indicateur];
+      const effectif = etat.mesure === "effectif";
+      const valeurs = wilayas.map(valeurCourante).filter(v => v !== null && v !== undefined);
+      const milieuTxt = etat.indicateur === "chomage" && etat.milieu !== "ensemble" ? `, milieu ${etat.milieu}` : "";
+
+      // Titres
+      d3.select("#titre-carte").text(effectif ? `Combien de personnes : ${ind.uniteEffectif}` : `${ind.titreTaux}${milieuTxt} : où est-il le plus élevé ?`);
+      d3.select("#sous-titre-carte").text(effectif ? "Cercles proportionnels : l'aire suit le nombre de personnes, 2023." :
+        `${ind.uniteTaux}, 2023. Classes : ruptures naturelles (Jenks), ${K_CLASSES} classes ; ${ind.sens}.`);
+      d3.select("#titre-barres").text(effectif ? `Classement par nombre de ${ind.uniteEffectif}` : `Classement des wilayas : ${ind.nom}${milieuTxt}`);
+      d3.select("#sous-titre-barres").text(effectif ? "Personnes ; la part de chaque wilaya dans le total des 15 wilayas est indiquée." :
+        `${ind.uniteTaux}. Trait pointillé : valeur nationale (ligne « Total » du fichier).`);
+
+      // Carte : aplats (taux) ou cercles (effectifs)
+      const seuils = seuilsJenks(valeurs, Math.min(K_CLASSES, valeurs.length));
+      const couleur = d3.scaleThreshold().domain(seuils).range(ind.schema[K_CLASSES]);
+      const remplir = d => {
+        if (effectif) return "#e9e6df";
+        const v = valeurCourante(d);
+        return v === null || v === undefined ? "url(#hachures)" : couleur(v);
+      };
+      formes.transition().duration(500).attr("fill", remplir);
+      formesCarton.transition().duration(500).attr("fill", remplir);
+
+      const r = d3.scaleSqrt().domain([0, d3.max(wilayas, ind.effectif)]).range([0, 34]);
+      const triCercles = wilayas.slice().sort((a, b) => ind.effectif(b) - ind.effectif(a));
+      gCercles.selectAll("circle").data(effectif ? triCercles.filter(d => !estNkc(d)) : [], d => d.pcode)
+        .join(enter => enter.append("circle").attr("class", "cercle").attr("r", 0)
+          .attr("cx", d => chemin.centroid(d.feature)[0]).attr("cy", d => chemin.centroid(d.feature)[1]))
+        .attr("fill", ind.schema[K_CLASSES][3])
+        .transition().duration(600).attr("r", d => r(ind.effectif(d)));
+      gCerclesCarton.selectAll("circle").data(effectif ? triCercles.filter(estNkc) : [], d => d.pcode)
+        .join(enter => enter.append("circle").attr("class", "cercle").attr("r", 0)
+          .attr("cx", d => cheminCarton.centroid(d.feature)[0]).attr("cy", d => cheminCarton.centroid(d.feature)[1]))
+        .attr("fill", ind.schema[K_CLASSES][3])
+        .transition().duration(600).attr("r", d => r(ind.effectif(d)));
+
+      dessinerLegende(effectif, couleur, seuils, valeurs, r, ind);
+      dessinerBarres(effectif, ind);
+      dessinerNuage();
+      majAvertissement();
+      majAtypiques();
+      majSelection();
+    }
+
+    function dessinerLegende(effectif, couleur, seuils, valeurs, r, ind) {
+      const leg = d3.select("#legende-carte");
+      leg.selectAll("*").remove();
+      if (effectif) {
+        const max = d3.max(wilayas, ind.effectif);
+        const p10 = 10 ** Math.floor(Math.log10(max));
+        const haut = Math.floor(max / p10) * p10;          // valeur ronde inférieure au maximum
+        const refs = [haut, haut / 4];
+        leg.append("span").attr("class", "titre-leg").text(`Aire des cercles : nombre de ${ind.uniteEffectif} (même échelle sur la carte et dans le carton)`);
+        refs.forEach(v => {
+          const s = leg.append("span").attr("class", "cle");
+          // Le cercle de la légende est dessiné à l'échelle de l'écran de la carte.
+          const k = document.querySelector("#carte svg").getBoundingClientRect().width / W;
+          const rr = r(v) * k;
+          s.append("svg").attr("width", 2 * rr + 2).attr("height", 2 * rr + 2)
+            .append("circle").attr("cx", rr + 1).attr("cy", rr + 1).attr("r", rr).attr("fill", "none").attr("stroke", "#5b6372");
+          s.append("span").text(fEntier(v));
+        });
+        return;
+      }
+      const classes = d3.range(K_CLASSES).map(i => {
+        const dans = valeurs.filter(v => couleur(v) === couleur.range()[i]);
+        return {couleur: couleur.range()[i], min: d3.min(dans), max: d3.max(dans), n: dans.length};
+      });
+      leg.append("span").attr("class", "titre-leg").text(`${ind.titreTaux} (%) : bornes de chaque classe et nombre de wilayas`);
+      classes.forEach(c => {
+        const s = leg.append("span").attr("class", "cle");
+        s.append("span").attr("class", "pastille").style("background", c.couleur);
+        s.append("span").text(c.n ? `${fr.format(".1f")(c.min)} – ${fr.format(".1f")(c.max)} (${c.n})` : "classe vide");
+      });
+      const manquants = wilayas.filter(d => valeurCourante(d) === null || valeurCourante(d) === undefined).length;
+      if (manquants) {
+        const s = leg.append("span").attr("class", "cle");
+        s.append("span").attr("class", "pastille hachures");
+        s.append("span").text(`Donnée absente, pas zéro (${manquants})`);
+      }
+    }
+
+    function dessinerBarres(effectif, ind) {
+      const donnees = wilayas.slice();
+      const v = d => valeurCourante(d);
+      if (etat.tri === "valeur") donnees.sort((a, b) => d3.descending(v(a) ?? -Infinity, v(b) ?? -Infinity));
+      else if (etat.tri === "population") donnees.sort((a, b) => d3.descending(a.pop_14_64, b.pop_14_64));
+      else donnees.sort((a, b) => d3.ascending(a.nom, b.nom));
+      const total = d3.sum(wilayas, ind.effectif);
+      xB.domain([0, d3.max(donnees, d => v(d)) * 1.02 || 1]).nice();
+      yB.domain(donnees.map(d => d.pcode));
+      axeB.transition().duration(500).call(d3.axisBottom(xB).ticks(5).tickFormat(effectif ? fr.format(",~f") : fr.format("~f")));
+      const seuilsB = seuilsJenks(wilayas.map(v).filter(x => x !== null && x !== undefined), K_CLASSES);
+      const couleurB = d3.scaleThreshold().domain(seuilsB).range(ind.schema[K_CLASSES]);
+
+      const barres = zoneB.selectAll("g.barre").data(donnees, d => d.pcode)
+        .join(enter => {
+          const g = enter.append("g").attr("class", "barre").attr("tabindex", 0).attr("role", "button")
+            .attr("transform", d => `translate(0,${yB(d.pcode)})`);
+          g.append("rect").attr("class", "fond-sel").attr("x", -marge.gauche + 4).attr("width", BW - 8).attr("fill", "transparent");
+          g.append("rect").attr("class", "valeur").attr("width", 0);
+          g.append("text").attr("class", "nom").attr("x", -8).attr("text-anchor", "end");
+          g.append("text").attr("class", "etiquette");
+          return g;
+        });
+      barres.transition().duration(600).attr("transform", d => `translate(0,${yB(d.pcode)})`);
+      barres.select("rect.fond-sel").attr("height", yB.bandwidth());
+      barres.select("rect.valeur").attr("height", yB.bandwidth())
+        .transition().duration(600)
+        .attr("width", d => v(d) === null || v(d) === undefined ? 0 : xB(v(d)))
+        .attr("fill", d => effectif ? ind.schema[K_CLASSES][3] : (v(d) === null || v(d) === undefined ? "#eceef1" : couleurB(v(d))));
+      barres.select("text.nom").attr("y", yB.bandwidth() / 2 + 4).text(d => (estPetite(d) && v(d) !== null ? "⚠ " : "") + d.nom);
+      barres.select("text.etiquette").attr("y", yB.bandwidth() / 2 + 4)
+        .transition().duration(600)
+        .attr("x", d => (v(d) === null || v(d) === undefined ? 0 : xB(v(d))) + 4)
+        .text(d => v(d) === null || v(d) === undefined ? "absent (pas zéro)" :
+          effectif ? `${fEntier(v(d))} (${fr.format(".0f")(100 * v(d) / total)} %)` : fr.format(".1f")(v(d)));
+      brancher(barres);
+
+      // Ligne de référence nationale (taux seulement, ensemble seulement)
+      const valNat = !effectif && etat.milieu === "ensemble" ? ind.taux(national) :
+        (!effectif && etat.indicateur === "chomage" ? national[`taux_chomage_14_64_${etat.milieu}`] : null);
+      const ref = refB.selectAll("g").data(valNat === null ? [] : [valNat]).join(enter => {
+        const g = enter.append("g");
+        g.append("line").attr("class", "ligne-ref").attr("y1", -6).attr("y2", hauteurB);
+        g.append("text").attr("y", -8).attr("font-size", 11).attr("text-anchor", "middle");
+        return g;
+      });
+      ref.transition().duration(600).attr("transform", d => `translate(${xB(d)},0)`);
+      ref.select("text").text(d => `Mauritanie : ${fPct(d)}`);
+    }
+
+    function dessinerNuage() {
+      const ind = INDICATEURS[etat.indicateur];
+      const xVal = d => 100 * d[etat.x], yVal = d => ind.taux(d);
+      const libX = {part_universite_10_plus: "Part de niveau université, 10 ans et + (%)",
+        taux_analphabetisme_15_plus: "Analphabétisme, 15 ans et + (%)",
+        part_aucun_niveau_10_plus: "Aucun niveau d'études, 10 ans et + (%)"}[etat.x];
+      xN.domain(d3.extent(wilayas, xVal)).nice();
+      yN.domain(d3.extent(wilayas, yVal)).nice();
+      axeXN.transition().duration(500).call(d3.axisBottom(xN).ticks(6).tickFormat(fr.format("~f")));
+      axeYN.transition().duration(500).call(d3.axisLeft(yN).ticks(6).tickFormat(fr.format("~f")));
+      titreXN.text(libX + " →");
+      titreYN.text(`↑ ${ind.titreTaux} (%)`);
+      d3.select("#titre-nuage").text(`Éducation et ${ind.nom} : une relation ?`);
+      d3.select("#sous-titre-nuage").text("Un point par wilaya, 2023. Le taux est celui de l'ensemble des 14–64 ans (filtre de milieu non appliqué ici).");
+      const points = zoneN.selectAll("circle.point").data(wilayas.slice().sort((a, b) => b.pop_14_64 - a.pop_14_64), d => d.pcode)
+        .join(enter => enter.append("circle").attr("class", "point").attr("tabindex", 0).attr("role", "button")
+          .attr("cx", d => xN(xVal(d))).attr("cy", d => yN(yVal(d))).attr("r", 0))
+        .attr("fill", d => estNkc(d) ? "#8a4f8c" : "#4e79a7").attr("fill-opacity", .75);
+      points.transition().duration(600).attr("cx", d => xN(xVal(d))).attr("cy", d => yN(yVal(d))).attr("r", d => rN(d.pop_14_64));
+      brancher(points);
+      zoneN.selectAll("text.etiq").data(wilayas, d => d.pcode).join("text").attr("class", "etiq").attr("font-size", 10)
+        .attr("fill", "#5b6372").attr("pointer-events", "none")
+        .transition().duration(600).attr("x", d => xN(xVal(d)) > lN * 0.75 ? xN(xVal(d)) - rN(d.pop_14_64) - 2 : xN(xVal(d)) + rN(d.pop_14_64) + 2)
+        .attr("text-anchor", d => xN(xVal(d)) > lN * 0.75 ? "end" : "start").attr("y", d => yN(yVal(d)) + 3)
+        .text(d => d.nom.replace("Nouakchott ", "Nkc ").replace("Dakhlet Nouadhibou", "D. Nouadhibou"));
+      // Éviter les étiquettes superposées : on place d'abord les wilayas les plus peuplées,
+      // on masque une étiquette qui chevaucherait une étiquette déjà placée (le survol donne toujours le nom).
+      const places = [];
+      const visible = new Set();
+      wilayas.slice().sort((a, b) => b.pop_14_64 - a.pop_14_64).forEach(d => {
+        const lib = d.nom.replace("Nouakchott ", "Nkc ").replace("Dakhlet Nouadhibou", "D. Nouadhibou");
+        const larg = lib.length * 5.6, cx = xN(xVal(d)), r = rN(d.pop_14_64);
+        const x0 = cx > lN * 0.75 ? cx - r - 2 - larg : cx + r + 2, y0 = yN(yVal(d)) - 6;
+        const boite = [x0, y0, x0 + larg, y0 + 11];
+        if (!places.some(q => boite[0] < q[2] && boite[2] > q[0] && boite[1] < q[3] && boite[3] > q[1])) { places.push(boite); visible.add(d.pcode); }
+      });
+      zoneN.selectAll("text.etiq").attr("opacity", d => visible.has(d.pcode) ? 1 : 0);
+      const mx = d3.mean(wilayas, xVal), my = d3.mean(wilayas, yVal);
+      const sxy = d3.sum(wilayas, d => (xVal(d) - mx) * (yVal(d) - my));
+      const sxx = d3.sum(wilayas, d => (xVal(d) - mx) ** 2), syy = d3.sum(wilayas, d => (yVal(d) - my) ** 2);
+      const r = sxy / Math.sqrt(sxx * syy); // coefficient de Pearson
+      d3.select("#texte-correlation").html(`Coefficient de corrélation de Pearson entre les deux séries&nbsp;: <b>r&nbsp;=&nbsp;${fr.format(".2f")(r)}</b> (n&nbsp;=&nbsp;15&nbsp;wilayas). Avec 15&nbsp;points, un seul point extrême peut faire varier fortement ce chiffre. Il mesure une association linéaire entre des moyennes de wilayas, rien de plus. Les points mauves sont les trois wilayas de Nouakchott&nbsp;: retirez-les par la pensée. La relation tient-elle encore&nbsp;?`);
+      window.__ref.correlation = r;
+    }
+
+    function majAvertissement() {
+      const box = d3.select("#avertissement");
+      const msgs = [];
+      if (etat.indicateur === "chomage" && etat.milieu !== "ensemble") {
+        const absents = wilayas.filter(d => valeurCourante(d) === null).map(d => d.nom);
+        const petits = wilayas.filter(d => valeurCourante(d) !== null && estPetite(d));
+        if (absents.length) msgs.push(`<b>Donnée absente</b> pour ${absents.join(", ")}&nbsp;: le fichier n'a pas de ligne «&nbsp;${etat.milieu}&nbsp;» pour ces wilayas. C'est une absence, pas un zéro&nbsp;: elles sont hachurées.`);
+        if (petits.length) msgs.push(`<b>Petite population</b> (moins de ${fEntier(SEUIL_PETITE_POP)} habitants en milieu ${etat.milieu})&nbsp;: ${petits.map(d => `${d.nom} (${fEntier(popDeReference(d))} habitants, taux ${fPct(valeurCourante(d))})`).join("&nbsp;; ")}. Le nombre d'actifs est encore plus petit&nbsp;: un taux calculé sur si peu de personnes change beaucoup pour quelques réponses.`);
+      } else if (etat.mesure === "taux") {
+        const petits = wilayas.filter(estPetite);
+        if (petits.length) msgs.push(`<b>Petite population de 14–64&nbsp;ans</b>&nbsp;: ${petits.map(d => `${d.nom} (${fEntier(d.pop_14_64)})`).join(", ")}. Son taux pèse autant qu'une autre wilaya dans le classement, pour beaucoup moins de personnes.`);
+      }
+      box.style("display", msgs.length ? "block" : "none").html(msgs.join("<br>"));
+    }
+
+    function majAtypiques() {
+      const vals = wilayas.map(valeurCourante).filter(v => v !== null && v !== undefined).sort(d3.ascending);
+      const q1 = d3.quantileSorted(vals, .25), q3 = d3.quantileSorted(vals, .75), iqr = q3 - q1;
+      const est = d => { const v = valeurCourante(d); return etat.atypiques && v !== null && v !== undefined && (v < q1 - 1.5 * iqr || v > q3 + 1.5 * iqr); };
+      formes.classed("atypique", est); formesCarton.classed("atypique", est);
+      zoneB.selectAll("g.barre").classed("atypique", est);
+      const liste = wilayas.filter(est).map(d => d.nom);
+      if (etat.atypiques) {
+        const box = d3.select("#avertissement");
+        const fmt = etat.mesure === "effectif" ? fEntier : fr.format(".1f");
+        const msg = `<b>Valeurs atypiques</b> (hors de [Q1 − 1,5 × IQR&nbsp;; Q3 + 1,5 × IQR] = [${fmt(q1 - 1.5 * iqr)}&nbsp;; ${fmt(q3 + 1.5 * iqr)}])&nbsp;: ${liste.length ? liste.join(", ") + " (contour rouge)" : "aucune selon cette règle. Une autre règle donnerait peut-être une autre réponse."}`;
+        box.style("display", "block").html((box.html() ? box.html() + "<br>" : "") + msg);
+      }
+      window.__ref.atypiques = liste;
+    }
+
+    function majSelection() {
+      const [a, b] = etat.selection;
+      const classe = sel => sel.classed("selA", d => d.pcode === a).classed("selB", d => d.pcode === b)
+        .classed("estompe", d => etat.selection.length > 0 && !etat.selection.includes(d.pcode));
+      classe(formes); classe(formesCarton); classe(zoneB.selectAll("g.barre")); classe(zoneN.selectAll("circle.point"));
+      zoneB.selectAll("g.barre").select("rect.fond-sel").attr("stroke", d => etat.selection.includes(d.pcode) ? "#1d2433" : "none")
+        .attr("stroke-dasharray", d => d.pcode === b ? "5 3" : null);
+      const choisis = etat.selection.map(p => wilayas.find(d => d.pcode === p));
+      const zone = d3.select("#table-comparaison");
+      if (!choisis.length) { zone.html("<p>Aucune wilaya sélectionnée.</p>"); return; }
+      const lignesT = [
+        ["Population totale", d => fEntier(d.population)],
+        ["Population de 14–64 ans", d => fEntier(d.pop_14_64)],
+        ["Taux de chômage", d => fPct(d.taux_chomage_14_64)],
+        ["Nombre de chômeurs", d => fEntier(d.actifs_14_64 - d.occupes_14_64)],
+        ["Taux d'occupation", d => fPct(d.taux_occupation_14_64)],
+        ["Nombre de personnes en emploi", d => fEntier(d.occupes_14_64)],
+        ["Taux d'activité, femmes", d => fPct(d.taux_activite_14_64_femmes)],
+        ["Taux d'activité, hommes", d => fPct(d.taux_activite_14_64_hommes)],
+        ["Niveau université (10 ans et +)", d => fPct(100 * d.part_universite_10_plus)],
+        ["Analphabétisme (15 ans et +)", d => fPct(100 * d.taux_analphabetisme_15_plus)],
+        ["Habitants par km²", d => fNombre(d.population / d.km2)]
+      ];
+      zone.html(`<table><thead><tr><th scope="col">Indicateur (2023)</th>${choisis.map((d, i) => `<th scope="col">${i ? "B" : "A"} · ${d.nom}</th>`).join("")}<th scope="col">Mauritanie</th></tr></thead><tbody>` +
+        lignesT.map(([lib, f]) => `<tr><td>${lib}</td>${choisis.map(d => `<td>${f(d)}</td>`).join("")}<td>${lib === "Habitants par km²" ? fNombre(national.population / d3.sum(wilayas, d => d.km2)) : f(national)}</td></tr>`).join("") +
+        "</tbody></table>" + (choisis.length === 1 ? "<p class='source'>Cliquez sur une deuxième wilaya pour comparer.</p>" : ""));
+    }
+
+    // --- 7. Commandes -------------------------------------------------------------------
+    d3.select("#choix-indicateur").on("change", e => {
+      etat.indicateur = e.target.value;
+      d3.select("#choix-milieu").property("disabled", etat.indicateur !== "chomage");
+      if (etat.indicateur !== "chomage") { etat.milieu = "ensemble"; d3.select("#choix-milieu").property("value", "ensemble"); }
+      maj();
+    });
+    const regleMesure = m => {
+      etat.mesure = m;
+      d3.select("#btn-taux").attr("aria-pressed", m === "taux");
+      d3.select("#btn-effectif").attr("aria-pressed", m === "effectif");
+      d3.select("#choix-milieu").property("disabled", m === "effectif" || etat.indicateur !== "chomage");
+      maj();
+    };
+    d3.select("#btn-taux").on("click", () => regleMesure("taux"));
+    d3.select("#btn-effectif").on("click", () => { etat.milieu = "ensemble"; d3.select("#choix-milieu").property("value", "ensemble"); regleMesure("effectif"); });
+    d3.select("#choix-milieu").on("change", e => { etat.milieu = e.target.value; maj(); });
+    d3.select("#choix-tri").on("change", e => { etat.tri = e.target.value; maj(); });
+    d3.select("#btn-atypiques").on("click", function () { etat.atypiques = !etat.atypiques; d3.select(this).attr("aria-pressed", etat.atypiques); maj(); });
+    d3.select("#btn-effacer").on("click", () => { etat.selection = []; majSelection(); });
+    d3.select("#choix-x").on("change", e => { etat.x = e.target.value; dessinerNuage(); majSelection(); });
+
+    window.__ref = {etat, wilayas, national, maj, seuilsJenks, classesJenks, valeurCourante};
+    maj();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Textes du récit : chaque chiffre est calculé à partir du fichier.
+  // ---------------------------------------------------------------------------
+  function ecrireTextes(wilayas, nat) {
+    const parChom = wilayas.slice().sort((a, b) => b.taux_chomage_14_64 - a.taux_chomage_14_64);
+    const nkc = wilayas.filter(d => d.nom.startsWith("Nouakchott"));
+    const occTotal = d3.sum(wilayas, d => d.occupes_14_64);
+    const occNkc = d3.sum(nkc, d => d.occupes_14_64);
+    const chomTotal = d3.sum(wilayas, d => d.actifs_14_64 - d.occupes_14_64);
+    const chomNkc = d3.sum(nkc, d => d.actifs_14_64 - d.occupes_14_64);
+    const popNkc = d3.sum(nkc, d => d.population);
+    const kmNkc = d3.sum(nkc, d => d.km2), kmTot = d3.sum(wilayas, d => d.km2);
+    const parOcc = wilayas.slice().sort((a, b) => b.taux_occupation_14_64 - a.taux_occupation_14_64);
+    const top3 = parChom.slice(0, 3);
+    const bas3 = parChom.slice(-3).reverse();
+    const n = d => `<b>${d.nom}</b>`;
+
+    d3.select("#texte-contexte").html(`En 2023, la Mauritanie compte ${fEntier(nat.population)}&nbsp;habitants, dont ${fEntier(nat.pop_14_64)} ont entre 14 et 64&nbsp;ans. Selon le recensement, ${fPct(nat.taux_activite_14_64)} d'entre eux sont actifs et le taux de chômage atteint ${fPct(nat.taux_chomage_14_64)} des actifs. Les trois wilayas de Nouakchott couvrent ${fr.format(".2f")(100 * kmNkc / kmTot)} % du territoire, mais abritent ${fPct(100 * popNkc / nat.population)} de la population.`);
+
+    d3.select("#texte-observation").html(`Sur la carte du taux de chômage, les trois wilayas les plus touchées sont ${top3.map(d => `${n(d)} (${fPct(d.taux_chomage_14_64)})`).join(", ")}, dont ${top3.filter(d => d.nom.startsWith("Nouakchott")).length}&nbsp;à Nouakchott. Les trois plus basses sont ${bas3.map(d => `${n(d)} (${fPct(d.taux_chomage_14_64)})`).join(", ")}. Une première thèse vient vite&nbsp;: <i>«&nbsp;les opportunités sont hors de la capitale&nbsp;»</i>. Testons-la.`);
+
+    d3.select("#texte-contre-exemple").html(`Passez en <b>effectifs</b> avec l'indicateur «&nbsp;Emploi&nbsp;»&nbsp;: les trois wilayas de Nouakchott regroupent ${fEntier(occNkc)} des ${fEntier(occTotal)} personnes de 14–64&nbsp;ans en emploi des 15&nbsp;wilayas, soit ${fPct(100 * occNkc / occTotal)}. Elles regroupent aussi ${fPct(100 * chomNkc / chomTotal)} des chômeurs. Un taux de chômage élevé peut aller avec beaucoup d'emplois. Autre contre-exemple&nbsp;: le taux d'occupation le plus élevé est celui de ${n(parOcc[0])} (${fPct(parOcc[0].taux_occupation_14_64)}), pour seulement ${fEntier(parOcc[0].pop_14_64)} personnes de 14–64&nbsp;ans.`);
+
+    d3.select("#texte-conclusion").html(`<p><b>Observation.</b> Le taux de chômage déclaré est le plus élevé dans ${top3.map(d => d.nom).join(", ")}.</p>
+      <p><b>Comparaison.</b> Les trois wilayas de Nouakchott concentrent ${fPct(100 * occNkc / occTotal)} des personnes en emploi des 15&nbsp;wilayas, et ${fPct(100 * chomNkc / chomTotal)} des chômeurs.</p>
+      <p><b>Interprétation prudente.</b> «&nbsp;Où sont les opportunités&nbsp;?&nbsp;» n'a pas une seule réponse&nbsp;: le nombre d'emplois, la part de la population en emploi et le chômage des actifs désignent des wilayas différentes.</p>
+      <p><b>Hypothèse, à vérifier avec d'autres données.</b> La ville attire des actifs qui cherchent un emploi&nbsp;: le chômage y serait plus visible et plus déclaré. Ces données ne permettent ni de le prouver, ni de l'exclure.</p>`);
+  }
+
+  function ecrireNotes(wilayas, lignes) {
+    d3.select("#notes-methode").html(`<ul>
+      <li><b>Jointure</b>&nbsp;: ${lignes.length}&nbsp;lignes dans <code>dataset.csv</code>, ${wilayas.length}&nbsp;polygones dans <code>geographic_data.geojson</code>. La ligne «&nbsp;${LIGNE_NATIONALE}&nbsp;» est écartée de la carte et sert de référence nationale. ${Object.keys(CORRESPONDANCE).length}&nbsp;noms sont convertis par une table de correspondance explicite (${Object.entries(CORRESPONDANCE).map(([a, b]) => `${a} → ${b}`).join("&nbsp;; ")}). Résultat vérifié&nbsp;: une ligne par wilaya, aucune wilaya sans donnée.</li>
+      <li><b>Sens des anneaux</b>&nbsp;: le GeoJSON suit la RFC&nbsp;7946 (anneau extérieur antihoraire). Les anneaux sont inversés pour d3-geo avant le dessin.</li>
+      <li><b>Projection</b>&nbsp;: Equal Earth (aires égales), comme recommandé au CM&nbsp;3 pour une carte en aplats.</li>
+      <li><b>Classes</b>&nbsp;: ruptures naturelles de Jenks, ${K_CLASSES}&nbsp;classes, recalculées pour chaque indicateur. Un autre choix (quantiles, intervalles égaux) changerait la carte&nbsp;: c'est à vous de justifier le vôtre.</li>
+      <li><b>Effectifs</b>&nbsp;: chômeurs = actifs − occupés (14–64&nbsp;ans). Les effectifs sont représentés par des cercles dont l'aire est proportionnelle (<code>d3.scaleSqrt</code>), jamais par des aplats.</li>
+      <li><b>Petite population</b>&nbsp;: seuil d'avertissement fixé à ${fEntier(SEUIL_PETITE_POP)}&nbsp;personnes. C'est un choix éditorial, pas une règle statistique.</li>
+    </ul>`);
+  }
+})();
+</script>
+</body>
+</html>
